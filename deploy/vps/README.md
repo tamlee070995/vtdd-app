@@ -22,6 +22,10 @@ Chỉ sau khi Admin chủ trang hoàn tất bảo mật mới bỏ điều kiệ
 
 Ứng dụng chỉ nghe tại `127.0.0.1:3000`. Không mở cổng 3000 ra ngoài. Nginx chuyển đúng địa chỉ người truy cập, bỏ các đầu mục địa chỉ IP do bên ngoài tự gởi. Không lưu đệm các API hay trang riêng của nhân viên.
 
+Nginx gởi `X-Forwarded-Host` và `X-Forwarded-Port` theo địa chỉ công khai. Quy tắc `proxy_redirect` đổi đường chuyển trang dùng địa chỉ nội bộ `localhost:3000` hoặc `127.0.0.1:3000` về tên miền HTTPS chính, giữ nguyên đường dẫn và tham số. Cần giữ quy tắc này khi cập nhật cấu hình để đăng xuất và các biểu mẫu đăng nhập không đưa người dùng về địa chỉ nội bộ.
+
+Sau khi đổi cấu hình, chạy `node deploy/vps/verify-redirects.cjs` để kiểm tra 12 trường hợp trên tên miền thật: đăng xuất GET/POST, đường dẫn hợp lệ, chặn chuyển ra ngoài, xóa cookie và chuyển người chưa đăng nhập về trang đăng nhập. Bộ kiểm tra dùng phiên trống, riêng với phiên đang mở trong trình duyệt.
+
 ## Cập nhật phiên bản
 
 1. Chạy các kiểm tra cần thiết và đóng gói đúng commit bằng `git archive`. Không gói `.env`, `node_modules`, `.next` hoặc bản sao lưu cũ.
