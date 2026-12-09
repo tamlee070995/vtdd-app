@@ -14,6 +14,7 @@ import { normalizePmhRamRom,PMH_IDENTICAL_IMEI_MESSAGE,PMH_RAM_ROM,PMH_RAM_ROM_M
 import type { PmhRecord } from "@/lib/pmh-store";
 import type { PmhAdminView } from "@/lib/admin-navigation";
 import { PmhImeiInput,PmhMenu,PmhModelPicker,PmhPhotoCard,PmhPublicHeading,PmhSteps,pmhImeiError,pmhViewTitle } from "./PmhFormFields";
+import { PmhLoading,PmhRecentCases,PmhUserMenu,pmhStatusNames } from "./PmhChrome";
 import styles from "./PmhWorkspace.module.css";
 type Upload={name:string;type:string;data:string};
 type Bootstrap={actor:PmhActor;identity:{store:string;storeName:string;employeeName:string}|null;identityMessage:string;models:string[];oldModels:string[];active:boolean};
@@ -32,7 +33,7 @@ const reviewReasonExamples=[
   {label:"Chưa đủ điều kiện",text:"Hồ sơ chưa đủ điều kiện cấp PMH theo thể lệ chương trình."},
 ];
 type PhotoSample={label:string;names:string[];mark?:string;loaded:string[];failed:boolean};
-const statusNames:Record<string,string>={Pending:"Chờ duyệt",Approved:"Đã cấp PMH",Rejected_Soft:"Cần bổ túc",Rejected_Hard:"Từ chối",Cancelled:"Đã hủy"};
+const statusNames=pmhStatusNames;
 function Modal({title,children,onClose}:{title:string;children:ReactNode;onClose:()=>void}){const ref=useRef<HTMLDialogElement>(null),heading=useId();useEffect(()=>{const previous=document.activeElement,node=ref.current;node?.showModal();const viewport=window.visualViewport;const resize=()=>{if(!node||!viewport)return;node.style.maxHeight=Math.max(120,viewport.height-24)+"px";node.style.top=(viewport.offsetTop+viewport.height/2)+"px";node.style.left=(viewport.offsetLeft+viewport.width/2)+"px";};resize();viewport?.addEventListener("resize",resize);viewport?.addEventListener("scroll",resize);return()=>{viewport?.removeEventListener("resize",resize);viewport?.removeEventListener("scroll",resize);node?.close();if(previous instanceof HTMLElement&&previous.isConnected)previous.focus();};},[]);return <dialog ref={ref} className={styles.modal} aria-labelledby={heading} onCancel={e=>{e.preventDefault();onClose();}}><header className={styles.modalHead}><h2 id={heading}>{title}</h2><button type="button" aria-label="Đóng" onClick={onClose}>×</button></header><div className={styles.modalBody}>{children}</div></dialog>;}
 
 function PmhWaitingCard({record,checking,error,onRefresh}:{record:PmhRecord;checking:boolean;error:string;onRefresh:()=>void}) {
@@ -92,6 +93,7 @@ export default function PmhWorkspace({admin=false,initialView,initialAdminView="
   const [step,setStep]=useState<1|2>(1),[ramRom,setRamRom]=useState(""),[submitted,setSubmitted]=useState(false);
   const [issuedImei,setIssuedImei]=useState(""),[issuedSearch,setIssuedSearch]=useState("");
   const [listReady,setListReady]=useState(false);
+  const [recent,setRecent]=useState<{items:PmhRecord[];total:number;ready:boolean;error:string}>({items:[],total:0,ready:false,error:""});
   const [flow,setFlow]=useState<PmhFlow>(initialView==="chien-gia"?"ChienGia":"NgoaiDS"),[competitor,setCompetitor]=useState("ECOSWAP"),[proof,setProof]=useState("image"),[modelOld,setModelOld]=useState(""),[modelNew,setModelNew]=useState(""),[imei,setImei]=useState(""),[newImei,setNewImei]=useState(""),[kind,setKind]=useState("Loại 1"),[amount,setAmount]=useState("");
   const [files,setFiles]=useState<Record<string,Upload>>({}),[seen,setSeen]=useState<Record<string,boolean>>({}),[sample,setSample]=useState<PhotoSample|null>(null),[q,setQ]=useState(""),[search,setSearch]=useState(""),[status,setStatus]=useState(""),[selected,setSelected]=useState<PmhRecord|null>(null),[stock,setStock]=useState<{denomination:string;count:number}[]>([]),[denomination,setDenomination]=useState(""),[reason,setReason]=useState(""),[slots,setSlots]=useState<number[]>([]);
   const [revealedPin,setRevealedPin]=useState(""),[revealing,setRevealing]=useState(false);
@@ -166,6 +168,16 @@ export default function PmhWorkspace({admin=false,initialView,initialAdminView="
     const t=setInterval(()=>{if(document.visibilityState==="visible")void refresh().catch(()=>{});},audit?30000:10000);
     return()=>{clearInterval(t);invalidateList();};
   },[boot,refresh,tab,invalidateList,audit,management,dashboard]);
+  useEffect(()=>{
+    if(admin||!boot||tab!=="home")return;
+    let active=true;
+    const load=()=>get<List>(new URLSearchParams({op:"list",own:"1",q:"",status:"",page:"1"}).toString())
+      .then(data=>{if(active)setRecent({items:data.items.slice(0,5),total:data.total,ready:true,error:""});})
+      .catch(e=>{if(active)setRecent(previous=>previous.ready?previous:{...previous,error:clientErrorMessage(e)});});
+    void load();
+    const timer=setInterval(()=>{if(document.visibilityState==="visible")void load();},30000);
+    return()=>{active=false;clearInterval(timer);};
+  },[admin,boot,tab]);
   const selectedId=selected?.id,selectedStatus=selected?.status,selectedClaim=selected?.claimed_by,actorId=boot?.actor.id;
   const audioKey=[tab,step,flow,competitor,proof,selectedId||""].join(":");
   useEffect(()=>{const timer=setTimeout(()=>setSearch(q),350);return()=>clearTimeout(timer);},[q]);
@@ -377,7 +389,7 @@ export default function PmhWorkspace({admin=false,initialView,initialAdminView="
     ];
   const Container=admin?"section":"main";
   const containerClass=admin?styles.adminWorkspace:styles.page;
-  if(loading)return <Container className={containerClass}><div className={styles.loading}>Đang đọc hồ sơ PMH…</div></Container>;
+  if(loading)return <Container className={containerClass}><PmhLoading/></Container>;
   if(!boot)return <Container className={containerClass}><div className={styles.warning} role="alert">{error||"Chưa mở được công cụ."}</div><button className={styles.secondary} onClick={()=>void initialize()}>Thử lại</button></Container>;
   const waiting=selected&&!admin&&(selected.status==="Pending"||selected.deliveryPending);
   const reviewLocked=busy||selected?.claimed_by!==actorId;
@@ -389,8 +401,15 @@ export default function PmhWorkspace({admin=false,initialView,initialAdminView="
   return <Container className={containerClass}>
     {admin?(!onAdminViewChange&&<header className={styles.adminHeading}><h2>Duyệt hồ sơ PMH</h2></header>)
       :<PmhPublicHeading description="Gởi hồ sơ, theo dõi xét duyệt và tra lại phiếu mua hàng.">
-        <div className={styles.sessionActions}>{tab==="home"&&<button type="button" className={styles.secondary} onClick={()=>chooseView("history")}>Hồ sơ của tôi</button>}{boot.actor.pairAccess?<a href="/api/pmh/logout?pair=1">Đổi nhân viên</a>:<>
-          <AdminProfileButton staff returnTo={PMH_PATH}/><a href="/api/pmh/logout">Đăng xuất</a></>}</div>
+        <div className={styles.sessionActions}>
+          {tab==="home"&&<button type="button" className={styles.historyButton} onClick={()=>chooseView("history")}>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>
+            Hồ sơ của tôi{recent.ready&&recent.total>0&&<span className={styles.countBadge}>{recent.total.toLocaleString("vi-VN")}</span>}
+          </button>}
+          {!boot.actor.pairAccess&&<AdminProfileButton staff returnTo={PMH_PATH}/>}
+          <PmhUserMenu name={boot.identity?.employeeName||boot.actor.name} id={boot.actor.id} store={boot.identity?.store||boot.actor.store}
+            storeName={boot.identity?.storeName} pairAccess={Boolean(boot.actor.pairAccess)} onHistory={tab!=="history"?()=>chooseView("history"):undefined}/>
+        </div>
       </PmhPublicHeading>}
     {!boot.active&&<div className={styles.warning}>Công cụ mới chưa mở cấp mã. Dữ liệu đang được đối chiếu trước khi chuyển qua.</div>}
     {admin?<nav className={styles.tabs} aria-label="Duyệt và hậu kiểm PMH">
@@ -409,6 +428,8 @@ export default function PmhWorkspace({admin=false,initialView,initialAdminView="
     {error&&<div className={styles.warning} role="alert">{error}<button className={styles.secondary} onClick={()=>{setError("");void refresh().catch(feedbackError);}}>Thử lại</button></div>}
     {!admin&&tab==="home"&&<>
       <PmhMenu onChoose={chooseView}/>
+      <PmhRecentCases items={recent.items} total={recent.total} ready={recent.ready} error={recent.error}
+        onOpen={record=>void openRecord(record)} onAll={()=>chooseView("history")}/>
     </>}
     {!admin&&tab==="new"&&!windowClosed&&<>
       <div className={styles.formHeading}>
@@ -416,12 +437,12 @@ export default function PmhWorkspace({admin=false,initialView,initialAdminView="
         <span className={styles.flowLabel}>{pmhViewTitle(flow==="ChienGia"?"chien-gia":"ngoai-danh-sach")}</span>
       </div>
       <PmhSteps step={step}/>
+      <div className={styles.formLayout}>
+      <div className={styles.formMain}>
       {step===1?<form key="identity" className={styles.panel} onSubmit={nextStep} onChange={changed}>
-        <h2 ref={stepHeading} tabIndex={-1}>Thông tin người gởi và sản phẩm</h2>
-        {boot.identity?<div className={styles.grid}>
-          <div className={styles.verified}><small>Mã siêu thị</small><strong>{boot.identity.store}</strong><span>✓ {boot.identity.storeName}</span></div>
-          <div className={styles.verified}><small>Mã nhân viên</small><strong>{boot.actor.id}</strong><span>✓ {boot.actor.name}</span></div>
-        </div>:<p className={styles.warning} role="alert">{boot.identityMessage}</p>}
+        <h2 ref={stepHeading} tabIndex={-1}>Thông tin sản phẩm</h2>
+        <p className={styles.panelLead}>Chọn máy cũ khách mang tới và máy mới khách đổi lên.</p>
+        {!boot.identity&&<p className={styles.warning} role="alert">{boot.identityMessage}</p>}
         <div className={styles.formGrid}>
           {flow==="ChienGia"?<>
             <label className={styles.field}>Đối thủ<select value={competitor} onChange={event=>{setCompetitor(event.target.value);clearFiles();setSeen({});}}>
@@ -443,7 +464,7 @@ export default function PmhWorkspace({admin=false,initialView,initialAdminView="
         <div className={styles.actions}><button className={styles.primary} disabled={!boot.identity||!boot.active}>Tiếp tục nhập IMEI →</button></div>
       </form>:<form key="evidence" className={styles.panel} onSubmit={event=>void submit(event)} onChange={changed}>
         <h2 ref={stepHeading} tabIndex={-1}>IMEI và hồ sơ đính kèm</h2>
-        <p className={styles.hint}>{modelOld}{ramRom?` (${ramRom})`:""} → {modelNew}</p>
+        <p className={styles.panelLead}>{modelOld}{ramRom?` (${ramRom})`:""} → {modelNew}</p>
         <div className={styles.formGrid}>
           <PmhImeiInput label="IMEI máy cũ" value={imei} onValue={value=>{if(value!==imei){setImei(value);setImeiCheck(null);}}}/>
           <PmhImeiInput label="IMEI máy mới" value={newImei} onValue={setNewImei} additionalError={sameImeiError}/>
@@ -473,6 +494,34 @@ export default function PmhWorkspace({admin=false,initialView,initialAdminView="
           <button className={styles.primary} disabled={busy||recording||micStarting||Boolean(sameImeiError)||!boot.active||!boot.identity||(eco&&(!seen.ecoswap||!seen.pos))}>{busy?"Đang gởi…":"Gởi hồ sơ"}</button>
         </div>
       </form>}
+      </div>
+      <aside className={styles.formAside} aria-label="Tóm tắt hồ sơ">
+        <section className={styles.senderCard}>
+          <h3>Người gởi</h3>
+          {boot.identity?<dl>
+            <div><dt>Nhân viên</dt><dd>{boot.identity.employeeName||boot.actor.name}<small>NV {boot.actor.id}</small></dd></div>
+            <div><dt>Siêu thị</dt><dd>{boot.identity.store}<small>{boot.identity.storeName}</small></dd></div>
+          </dl>:<p>Chưa xác nhận được người gởi.</p>}
+          {boot.identity&&<span className={styles.verifiedTag}>✓ Đã xác nhận</span>}
+        </section>
+        <section className={styles.asideCard}>
+          <h3>Máy khai báo</h3>
+          <dl>
+            <div><dt>Máy cũ</dt><dd>{modelOld||<span className={styles.muted}>Chưa chọn</span>}</dd></div>
+            {flow==="NgoaiDS"&&<div><dt>RAM / ROM</dt><dd>{ramRom||<span className={styles.muted}>Chưa nhập</span>}</dd></div>}
+            {flow==="ChienGia"&&<div><dt>Đối thủ</dt><dd>{competitor==="KHAC"?"Khác":competitor}</dd></div>}
+            <div><dt>Máy mới</dt><dd>{modelNew||<span className={styles.muted}>Chưa chọn</span>}</dd></div>
+          </dl>
+        </section>
+        <section className={styles.asideCard}>
+          <h3>Hồ sơ cần đính kèm</h3>
+          <ul className={styles.checklist}>
+            {[{key:"new",label:newPhonePhoto.label},...evidence.map(item=>({key:String(item.slot),label:item.label}))].map(item=>
+              <li key={item.key} data-done={Boolean(files[item.key])}><span aria-hidden="true">{files[item.key]?"✓":""}</span>{item.label}{files[item.key]&&<span className={styles.srOnly}> (đã đính kèm)</span>}</li>)}
+          </ul>
+        </section>
+      </aside>
+      </div>
     </>}
     {(tab==="issued"||tab==="history")&&!management&&!dashboard&&<>
       {tab==="history"&&submitted&&<PmhSteps step={3}/>}

@@ -15,8 +15,10 @@ const menu = [
 
 export function PmhPublicHeading({description, children}: {description: string; children?: ReactNode}) {
   return <header className={styles.heading}>
-    <div>
-      <Link className={styles.backLink} href={TRADEIN_GROUP_PATH}><span aria-hidden="true">‹</span> Thu cũ đổi mới</Link>
+    <div className={styles.headingText}>
+      <nav className={styles.crumbs} aria-label="Đường dẫn">
+        <Link href={TRADEIN_GROUP_PATH}>Thu cũ đổi mới</Link><span aria-hidden="true">/</span><span aria-current="page">Hỗ trợ PMH</span>
+      </nav>
       <h1>Hỗ trợ thu cũ đổi mới</h1>
       <p>{description}</p>
     </div>
@@ -43,7 +45,7 @@ export function PmhMenu({ onChoose }: { onChoose: (view: PmhEntryView) => void }
       data-view={view} onClick={() => onChoose(view)}>
       <span className={styles.menuIcon}><Icon name={icon}/></span>
       <span className={styles.menuText}><strong>{title}</strong><span>{detail}</span></span>
-      <span className={styles.menuAction}>{action}<span aria-hidden="true"> →</span></span>
+      <span className={styles.menuAction}>{action}<span aria-hidden="true">→</span></span>
     </button>)}
   </section>;
 }
@@ -52,7 +54,7 @@ export function PmhSteps({ step }: { step: 1 | 2 | 3 }) {
   return <ol className={styles.steps} aria-label="Các bước lập hồ sơ">
     {["Thông tin", "IMEI & hồ sơ", "Chờ duyệt"].map((text, index) =>
       <li key={text} aria-current={step === index + 1 ? "step" : undefined} data-done={step > index + 1}>
-        <span>{step > index + 1 ? "✓" : index + 1}</span>{text}
+        <span aria-hidden="true">{step > index + 1 ? "✓" : index + 1}</span><em>{text}</em>
       </li>)}
   </ol>;
 }

@@ -72,7 +72,9 @@ export default function PmhEntry({initialView}:{initialView?:PmhEntryView}){
   if (menuVisible) return (
     <main className={styles.page}>
       <PmhPublicHeading description="Chọn nghiệp vụ thu cũ đổi mới hoặc xem lại phiếu mua hàng.">
-        <div className={styles.sessionActions}><button type="button" className={styles.secondary} onClick={()=>setView("history")}>Hồ sơ của tôi</button></div>
+        <div className={styles.sessionActions}><button type="button" className={styles.historyButton} onClick={()=>setView("history")}>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>
+          Hồ sơ của tôi</button></div>
       </PmhPublicHeading>
       {windowInfo&&<PmhWindowNotice info={windowInfo} onReload={()=>void reload()}/>}
       <PmhMenu onChoose={setView}/>
