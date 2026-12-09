@@ -9,6 +9,7 @@ import TradeinFeeNote from "./TradeinFeeNote";
 import { feeAllows } from "@/lib/tradein-fee-permissions";
 import { feeDecisionLabels, feeStatusLabels, type FeeActor, type FeeCase, type FeeStatus } from "@/lib/tradein-fee-workflow";
 import styles from "./TradeinFeePreview.module.css";
+import FeeFileInput from "./FeeFileInput";
 
 const endpoint="/api/tradein-fee/preview";
 type Op="bulk"|"presupport"|"activity"|"unmapped"|"batch"|"sources"|"bonus"|"password";
@@ -133,7 +134,7 @@ export default function TradeinFeeOperations({mode,actor,cases,onOpen,onRefresh,
         setRows([]);setBulkPassword("");
         const result=await upload("bulk-upload",form);setRows(result.rows??[]);setBulkKey(crypto.randomUUID());setFeedback("Đã đọc tập tin. Xin coi lại từng dòng trước khi nhập.");
       })}>
-        <div className={styles.fields}><label>Tập tin hồ sơ<input name="file" type="file" accept=".csv,.tsv,.xlsx" required/></label></div>
+        <div className={styles.fields}><label>Tập tin hồ sơ<FeeFileInput name="file" accept=".csv,.tsv,.xlsx" required/></label></div>
         <div className={styles.priceTools}><a className={`${styles.secondary} ${styles.download}`} download href={endpoint+"?op=bulk-template"}>Tải mẫu Excel</a>
         <button className={styles.primary} disabled={busy}>Coi trước tập tin</button></div>
       </form>
@@ -182,7 +183,7 @@ export default function TradeinFeeOperations({mode,actor,cases,onOpen,onRefresh,
           setRows(imported);setFeedback(`Đã lưu ${imported.filter(item=>item.ok).length} dòng ghép model. Chọn các hồ sơ sẵn sàng để tính phí.`);
           await refreshModels();
         })}>
-          {feeAllows(actor,"UNMAPPED.MANAGE")&&feeAllows(actor,"RULES.MODEL_MAP")&&<label>Tập tin ghép model<input type="file" name="file" accept=".xlsx,.csv" required/></label>}
+          {feeAllows(actor,"UNMAPPED.MANAGE")&&feeAllows(actor,"RULES.MODEL_MAP")&&<label>Tập tin ghép model<FeeFileInput name="file" accept=".xlsx,.csv" required/></label>}
           <div className={styles.priceTools}>
             <a className={styles.secondary} href={endpoint+"?op=mapping-export"} download>Xuất Excel model chưa ghép</a>
             {feeAllows(actor,"UNMAPPED.MANAGE")&&feeAllows(actor,"RULES.MODEL_MAP")&&<button className={styles.primary} disabled={busy}>Nhập tập tin ghép model</button>}
@@ -236,7 +237,7 @@ export default function TradeinFeeOperations({mode,actor,cases,onOpen,onRefresh,
       {feeAllows(actor,"SOURCES.UPLOAD")&&<form className={styles.priceEdit} onSubmit={submit(async form=>{
         const result=await upload("data-upload",form,120_000);setData(result);setFeedback("Đã kiểm tra và lưu nháp nguồn.");
       })}>
-        <div className={styles.fields}><label>Tập tin Data TCDM<input name="file" type="file" accept=".csv,.tsv,.xlsx" disabled={busy} required/></label></div>
+        <div className={styles.fields}><label>Tập tin Data TCDM<FeeFileInput name="file" accept=".csv,.tsv,.xlsx" disabled={busy} required/></label></div>
         <div className={styles.priceTools}><a className={`${styles.secondary} ${styles.download}`} href={endpoint+"?op=data-template"} download>Tải mẫu giao dịch</a>
           <button className={styles.primary} disabled={busy}>Kiểm tra và lưu nháp</button></div>
         {busy && <p className={styles.intro} role="status">Đang xử lý nguồn giao dịch. Xin chờ trong giây lát.</p>}

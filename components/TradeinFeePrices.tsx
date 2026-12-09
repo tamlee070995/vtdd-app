@@ -5,6 +5,7 @@ import { clientErrorMessage, requestJson } from "@/lib/client-request";
 import { FEE_GRADE_SIX_DEFAULT_PARTNER, feePriceKinds, feePriceStates, gradeKeys, sameFeePricePeriod, type FeeMissingProgram, type FeePriceDetail, type FeePriceGradeCount, type FeePriceKind, type FeePriceVersion,
   type FeeModelMapping, type FeeProgramRule } from "@/lib/tradein-fee-price-types";
 import styles from "./TradeinFeePreview.module.css";
+import FeeFileInput from "./FeeFileInput";
 import { feeAllows } from "@/lib/tradein-fee-permissions";
 import { feePriceGuide, feeRuleGuide } from "@/lib/tradein-fee-import-guide";
 import TradeinFeeImportGuide from "./TradeinFeeImportGuide";
@@ -251,7 +252,7 @@ export default function TradeinFeePrices({ mode, actor, seedCaseId, onModelQueue
           {(editing||missing) && <button type="button" className={styles.secondary} onClick={()=>{setEditing(null);setPicked(null);}}>Khai báo mã khác</button>}</div>
       </form>}
       {feeAllows(actor,"RULES.IMPORT")&&<form className={styles.priceEdit} onSubmit={importRules}>
-        <div className={styles.fields}><label>Tập tin trợ giá<input name="file" type="file" accept=".xlsx,.csv,.tsv" required/></label></div>
+        <div className={styles.fields}><label>Tập tin trợ giá<FeeFileInput name="file" accept=".xlsx,.csv,.tsv" required/></label></div>
         <div className={styles.priceTools}><button className={styles.primary} disabled={busy||!feeAllows(actor,"RULES.PROGRAM")}>Nhập trợ giá</button>
           <a className={`${styles.secondary} ${styles.download}`} href={endpoint+"?op=rules-template"} download>Mẫu Excel</a>
           <a className={`${styles.secondary} ${styles.download}`} href={endpoint+"?op=rules-export"} download>Xuất Excel trợ giá</a>
@@ -330,7 +331,7 @@ export default function TradeinFeePrices({ mode, actor, seedCaseId, onModelQueue
         </>)}
         <label>Từ ngày<input type="date" name="from" defaultValue={uploadTarget?.from} readOnly={Boolean(uploadTarget)} required/></label>
         <label>Đến ngày<input type="date" name="to" defaultValue={uploadTarget?.to} readOnly={Boolean(uploadTarget)} required/></label>
-        <label className={styles.fullField}>Tập tin bảng giá<input name="price" type="file" accept=".csv,.tsv,.xlsx" required/></label>
+        <label className={styles.fullField}>Tập tin bảng giá<FeeFileInput name="price" accept=".csv,.tsv,.xlsx" required/></label>
       </div>
       <div className={styles.priceTools}><a className={`${styles.secondary} ${styles.download}`} download href={endpoint+`?op=price-template&kind=${kind}&gradeCount=${count}`}>Tải mẫu Excel</a>
         <button className={styles.primary} disabled={busy}>{busy?"Đang đọc…":"Kiểm tra và lưu nháp"}</button>

@@ -91,7 +91,7 @@ export default function TradeinFeeCaseMoney({item,actor,busy,editingRecovery,onE
       {calculation&&<strong className={styles.feeCaseNumber}>{money.format(remaining)}</strong>}
     </div>}
     {calculation?.mode==="difference"&&<p className={styles.feeFootnote}>
-      Chênh lệch trước khi làm tròn {money.format(calculation.rawDifference)}.
+      Chênh lệch trước khi làm tròn {money.format(Math.abs(calculation.rawDifference))}{calculation.rawDifference<0?" (giá trị thực tế thấp hơn ban đầu)":calculation.rawDifference>0?" (giá trị thực tế cao hơn ban đầu)":""}.
       {calculation.brandBlocked&&" Chương trình này không trợ giá hãng cho dòng máy đã chọn."}
     </p>}
     {item.settlement&&<p className={styles.mapping}>

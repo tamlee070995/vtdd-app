@@ -305,7 +305,10 @@ function FeeWorkbench({ actor, live, initialCases, initialUnread, initialNow, in
   )).map(row=>row.id));
   const selectedIndex=selected?cases.findIndex(row=>row.id===selected.id):-1;
   const nextCase=nextQueue&&[...cases.slice(selectedIndex+1),...cases.slice(0,Math.max(0,selectedIndex))].find(row=>nextQueue.has(row.id));
-  const partners = [...new Map(cases.filter(row => row.partner).map(row => [row.partner, partnerName(row)]))];
+  // Ưu tiên tên đối tác đã có ở bất kỳ hồ sơ nào, để hồ sơ thiếu tên không chỉ hiện mã số.
+  const partnerLabels = new Map<string,string>();
+  for (const row of cases) if (row.partner && (!partnerLabels.has(row.partner) || row.gas?.partnerName)) partnerLabels.set(row.partner, partnerName(row));
+  const partners = [...partnerLabels];
   const queueNames: FeeStatus[] = actor.role === "partner" ? ["partner", "done"] : ["data","category", "supplement", "partner", "pbh", "done"];
   function openQueue(value: FeeStatus) {
     setStatus(value); setQuery(""); setCasePeriod(""); setPartnerCode(""); changeTab("cases"); void operate(refresh);
@@ -428,6 +431,7 @@ function FeeWorkbench({ actor, live, initialCases, initialUnread, initialNow, in
       </div>}
     </section>}
     {tab==="cases" && selected && <FeeCaseDetail key={selected.id+":"+selected.revision+":"+selected.leaseHeld} item={selected} busy={busy} actor={actor}
+      partnerLabel={selected.partner?partnerLabels.get(selected.partner):undefined}
       periods={selected.status==="done"?availablePeriods.map(item=>item.month):filterPeriods}
       onBack={()=>{changeTab("cases");void operate(refresh);}}
       onEdit={()=>void operate(()=>edit(selected))}
@@ -450,6 +454,8 @@ function FeeWorkbench({ actor, live, initialCases, initialUnread, initialNow, in
       </div>
       {allowed("EXPORT.DOWNLOAD")&&(actor.role!=="admin"||period||/^20\d\d$/.test(exportYear))&&
         <a className={`${styles.primary} ${styles.download}`} href={endpoint+"?"+new URLSearchParams({op:"export",period,year:exportYear,status:exportStatus,partner:exportPartner,all:"1"})} download>Tải Excel đối soát</a>}
+      {allowed("EXPORT.DOWNLOAD")&&actor.role==="admin"&&!period&&!/^20dd$/.test(exportYear)&&
+        <p className={styles.hint}>Chọn kỳ đối soát hoặc nhập năm đối soát để tải tập tin Excel.</p>}
     </section>}
     </div>
     </div>
@@ -471,9 +477,9 @@ function CaseReadOnlyNotice({by}:{by?:string}) {
   </div></aside>;
 }
 
-function FeeCaseDetail({ item, busy, actor, periods, onBack, onEdit, onReload, onNext, onTransition, onDetail, onMissingRule }: {
+function FeeCaseDetail({ item, busy, actor, partnerLabel, periods, onBack, onEdit, onReload, onNext, onTransition, onDetail, onMissingRule }: {
   item: FeeCaseView; busy: boolean; onBack: () => void; onEdit: () => void; onReload: () => void;
-  actor:FeeActor;periods:string[];onDetail:(values:Record<string,unknown>)=>void;
+  actor:FeeActor;partnerLabel?:string;periods:string[];onDetail:(values:Record<string,unknown>)=>void;
   onMissingRule?:()=>void;
   onNext?:()=>void;
   onTransition: (event: FeeAction, note: string, decision?: FeeDecision, mode?: "amount" | "percent", value?: number,password?:string) => void;
@@ -526,7 +532,7 @@ function FeeCaseDetail({ item, busy, actor, periods, onBack, onEdit, onReload, o
           <div><dt>Máy thu · loại ghi nhận</dt><dd>{item.oldModel} · Loại {item.oldGrade}</dd></div>
           <div><dt>Ngày xuất</dt><dd>{date(item.date)}</dd></div>
           <div><dt>Người lập</dt><dd>{item.ownerName}</dd></div>
-          <div><dt>Đối tác</dt><dd>{partnerName(item)}</dd></div>
+          <div><dt>Đối tác</dt><dd>{item.gas?.partnerName || partnerLabel || partnerName(item)}</dd></div>
           {(savedPeriod||mayChangePeriod) && <div><dt>Kỳ xử lý</dt><dd className={styles.periodFact}>
             <span>{savedPeriod?date(savedPeriod):"Chưa xếp kỳ"}{savedPeriod&&<small>{item.periodOverride?"Đã đổi kỳ":feeCaseSaleMonth(item.date)?"Theo ngày xuất bán":"Kỳ tạm"}</small>}</span>
             {mayChangePeriod&&<button type="button" className={styles.secondary} aria-expanded={editingPeriod} disabled={busy}

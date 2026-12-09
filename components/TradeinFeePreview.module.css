@@ -371,3 +371,12 @@
   .facts { grid-template-columns: minmax(0, 1fr); }
   .breakdown { font-size: 12px; }
 }
+
+.hint { margin: 12px 0 0; color: #5b6678; font-size: 14px; }
+
+.fileInput { position: relative; display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 5px 12px 5px 5px; border: 1px solid #cfd6e0; border-radius: 10px; background: #fff; cursor: pointer; }
+.fileInput input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; opacity: 0; cursor: pointer; }
+.fileInput:focus-within { border-color: #0b1730; box-shadow: 0 0 0 1px #0b1730; }
+.fileInput[data-disabled] { opacity: .6; cursor: not-allowed; }
+.fileButton { flex: none; padding: 7px 12px; border-radius: 7px; background: #0b1730; color: #ffd52a; font-size: 13px; font-weight: 700; }
+.fileName { min-width: 0; overflow: hidden; color: #5b6678; font-size: 14px; font-weight: 400; text-overflow: ellipsis; white-space: nowrap; }

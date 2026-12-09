@@ -8,6 +8,7 @@ import type { TradeinFeePreviewResult, TradeinFeePreviewTransaction } from "@/li
 import { validFeeIdentifier, type FeeCaseView } from "@/lib/tradein-fee-workflow";
 import { PmhModelPicker } from "./PmhFormFields";
 import styles from "./TradeinFeePreview.module.css";
+import FeeFileInput from "./FeeFileInput";
 
 const titles = {
   difference: "Lệch phí · chọn model và loại thực tế",
@@ -35,7 +36,7 @@ export function FeeAmounts({ result }: { result: TradeinFeePreviewResult }) {
         .map(([label, field]) => <tr key={field}><th scope="row">{label}</th><td>{vnd.format(result.original[field])}</td><td>{vnd.format(result.actual[field])}</td></tr>)}</tbody>
     </table>
     {result.brandBlocked && <p>Chương trình này không trợ giá hãng cho dòng máy đã chọn.</p>}
-    <p>Chênh lệch trước khi làm tròn {vnd.format(result.rawDifference)}</p>
+    <p>Chênh lệch trước khi làm tròn {vnd.format(Math.abs(result.rawDifference))}{result.rawDifference<0?" (giá trị thực tế thấp hơn ban đầu)":result.rawDifference>0?" (giá trị thực tế cao hơn ban đầu)":""}</p>
     <div className={styles.total}><span>{feeLabels[result.direction]}</span><strong>{vnd.format(result.amount)}</strong></div>
     {result.comparison && <p className={styles.comparison} data-match={result.comparison.matched}>
       <strong>{result.comparison.matched ? "Khớp hồ sơ đã lưu" : "Cần coi lại kết quả"}</strong> · Phí đã lưu {vnd.format(result.comparison.recordedAmount)}
@@ -241,7 +242,7 @@ export default function TradeinFeePreview({ samples, draft, caseTab, onSaved }: 
         <div className={styles.fields}>
           <label className={styles.fullField}>Ghi chú Phòng bảo hành<textarea rows={3} maxLength={2000} value={note} disabled={Boolean(busy)}
             onChange={event=>{changeDraft();setNote(event.target.value);}}/></label>
-          <label className={styles.fullField}>Hình hoặc chứng từ<input type="file" multiple accept="image/jpeg,image/png,image/webp,application/pdf"
+          <label className={styles.fullField}>Hình hoặc chứng từ<FeeFileInput multiple accept="image/jpeg,image/png,image/webp,application/pdf"
             disabled={Boolean(busy)} onChange={event=>{changeDraft();setFiles(Array.from(event.currentTarget.files ?? []));}}/></label>
         </div>
         <p className={styles.intro}>Tối đa 3 tập tin JPG, PNG, WebP hoặc PDF, mỗi tập tin 4 MB.</p>
