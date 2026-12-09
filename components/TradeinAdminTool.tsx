@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { tradeinScheduleInput, tradeinScheduleIso, type TradeinAccess } from "@/lib/tradein-control";
 import styles from "./Tradein.module.css";
 import UiFeedbackDialog from "./UiFeedbackDialog";
+import TradeinStatsPanel from "./TradeinStatsPanel";
 import { clientErrorMessage, requestJson } from "@/lib/client-request";
 import { defaultGradeGuide, type TradeinGradeGuide } from "@/lib/tradein-grade-guide";
 import { TRADEIN_GRADES } from "@/lib/tradein-pricing";
@@ -96,5 +97,6 @@ export default function TradeinAdminTool({ canSync, canManage }: { canSync: bool
       {!canManage && <p className={styles.adminNote}>Cần quyền quản lý trang tra giá để sửa định nghĩa.</p>}
     </div>
     <p className={styles.adminNote}>Nếu Sheet lỗi hoặc sai cấu trúc, lần đồng bộ không thay bảng giá đang lưu.</p>
-  </section></>;
+  </section>
+  <TradeinStatsPanel /></>;
 }

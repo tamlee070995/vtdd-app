@@ -196,3 +196,23 @@
 .shareButton { display:inline-flex;align-items:center;gap:8px;min-height:46px;padding:0 18px;border:0;border-radius:12px;background:#ffd400;color:#07111f;font:inherit;font-size:14px;font-weight:800;cursor:pointer; }
 .shareButton:disabled { opacity:.55;cursor:wait; }
 @media(max-width:699px) { .shareButton { width:100%;justify-content:center; } }
+/* Số liệu lượt tra giá (admin) */
+.statsRange { display:flex;gap:6px; }
+.statsRange button, .statsRetry { min-height:38px;padding:0 12px;border:1px solid #d7e0ec;border-radius:10px;background:#fff;font:inherit;font-size:13px;font-weight:700;color:#334155;cursor:pointer; }
+.statsRange button[aria-pressed=true] { background:#07111f;border-color:#07111f;color:#ffd400; }
+.statsTiles { display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:14px 0; }
+.statsTiles div { padding:14px;border:1px solid #e2e8f0;border-radius:14px;background:#fff; }
+.statsTiles small { display:block;font-size:12px;color:#64748b; }.statsTiles strong { display:block;margin-top:4px;font-size:26px;font-weight:900;color:#07111f; }
+.statsChart { margin:0;padding:14px;border:1px solid #e2e8f0;border-radius:14px;background:#fff; }
+.statsChart figcaption { font-size:13px;font-weight:700;color:#334155;margin-bottom:10px; }
+.statsChart ol { display:flex;align-items:flex-end;gap:2px;height:140px;margin:0;padding:0;list-style:none;border-bottom:1px solid #e2e8f0; }
+.statsChart li { flex:1;height:100%;display:flex;align-items:flex-end;min-width:0; }
+.statsChart li > span:first-child { display:block;width:100%;min-height:2px;border-radius:3px 3px 0 0;background:#f2c200; }
+.statsChart li:hover > span:first-child { background:#07111f; }
+.statsAxis { display:flex;justify-content:space-between;margin-top:6px;font-size:11px;color:#64748b; }
+.statsHeading { margin:16px 0 8px;font-size:14px; }
+.statsTop { margin:0;padding:0;list-style:none;display:grid;gap:6px; }
+.statsTop li { display:grid;grid-template-columns:28px minmax(0,1fr) auto;align-items:center;gap:10px;padding:9px 12px;border:1px solid #e2e8f0;border-radius:11px;background:#fff;font-size:13px; }
+.statsTop li > span { display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#f1f5f9;font-size:12px;font-weight:800; }
+.statsTop b { overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600; }.statsTop em { font-style:normal;color:#64748b;white-space:nowrap; }
+.srOnly { position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap; }

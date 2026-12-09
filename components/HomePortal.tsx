@@ -8,7 +8,7 @@ import UiFeedbackDialog from "./UiFeedbackDialog";
 import { feeDesktopNotice, isFeeMobileBrowser } from "@/lib/tradein-fee-device";
 import { TRADEIN_GROUP_ID } from "@/lib/portal-navigation";
 import { portalText as copy, quickGuides } from "@/lib/portal-strings.vi";
-import { parsePinnedLookups, parseRecentLookups, pinnedLookupsSnapshot, recentLookupsSnapshot, subscribeToRecentLookups, togglePinnedLookup, tradeinLookupHref } from "@/lib/portal-recent-lookups";
+import { parsePinnedLookups, parseRecentLookups, pinnedLookupsSnapshot, reconcilePinnedLookups, recentLookupsSnapshot, subscribeToRecentLookups, togglePinnedLookup, tradeinLookupHref } from "@/lib/portal-recent-lookups";
 import type { TradeinData } from "@/lib/tradein-pricing";
 import { suggestTradeinProducts } from "@/lib/tradein-search";
 import styles from "@/app/page.module.css";
@@ -100,6 +100,7 @@ export default function HomePortal({ groups, adminName }: { groups: HomeGroup[];
   const priceTimestamp = Date.parse(price.syncedAt);
   const recent = parseRecentLookups(useSyncExternalStore(subscribeToRecentLookups, recentLookupsSnapshot, emptySnapshot));
   const pinned = parsePinnedLookups(useSyncExternalStore(subscribeToRecentLookups, pinnedLookupsSnapshot, emptySnapshot));
+  useEffect(() => { reconcilePinnedLookups(models); }, [models]);
   const terms = normalize(query).trim().split(/\s+/).filter(Boolean);
   const searching = terms.length > 0 && searchOpen;
   const matches = (label: string) => {

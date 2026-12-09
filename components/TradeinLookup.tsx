@@ -12,7 +12,7 @@ import styles from "./Tradein.module.css";
 import { suggestTradeinProducts } from "@/lib/tradein-search";
 import UiNotice from "./UiNotice";
 import TradeinGradeInfo from "./TradeinGradeInfo";
-import { parsePinnedLookups, pinnedLookupsSnapshot, prunePinnedLookups, rememberTradeinLookup, subscribeToRecentLookups, togglePinnedLookup } from "@/lib/portal-recent-lookups";
+import { parsePinnedLookups, pinnedLookupsSnapshot, reconcilePinnedLookups, rememberTradeinLookup, subscribeToRecentLookups, togglePinnedLookup } from "@/lib/portal-recent-lookups";
 import { parseTradeinCompareIds, TRADEIN_COMPARE_LIMIT } from "@/lib/tradein-quote-calc";
 import TradeinTopUp from "./TradeinTopUp";
 
@@ -100,7 +100,12 @@ export default function TradeinLookup() {
     if (old && !status?.locked && !refreshReason) rememberTradeinLookup(old, next?.id);
   }, [old, next, status?.locked, refreshReason]);
   const pinnedIds = parsePinnedLookups(useSyncExternalStore(subscribeToRecentLookups, pinnedLookupsSnapshot, () => "")).map(item => item.id);
-  useEffect(() => { if (data) prunePinnedLookups(data.oldProducts.map(product => product.id)); }, [data]);
+  useEffect(() => { if (data) reconcilePinnedLookups(data.oldProducts); }, [data]);
+  useEffect(() => {
+    if (!old || status?.locked || refreshReason) return;
+    // Đếm lượt tra giá (ẩn danh). Lỗi mạng không ảnh hưởng việc tra.
+    void fetch("/api/tradein/hit", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: old.id }), keepalive: true }).catch(() => {});
+  }, [old, status?.locked, refreshReason]);
   const updatedAt = data ? new Date(data.syncedAt).toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh", hour12: false }) : "";
   return <><main data-portal-page className={styles.page} inert={Boolean(refreshReason)}>
     <header data-page-header className={`${styles.topbar} ui-topbar`}><Link className={styles.brand} href="/" aria-label="Viễn Thông Di Động — Trang chủ">
