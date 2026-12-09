@@ -1,0 +1,13 @@
+[Unit]
+Description=Deploy the approved VTDD production branch from GitHub
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+UMask=0077
+StateDirectory=vtdd-github-release
+StateDirectoryMode=0700
+EnvironmentFile=/etc/vtdd/github-release/repository.env
+ExecStart=/usr/local/libexec/vtdd-pull-github-release
+TimeoutStartSec=20min

@@ -4,19 +4,24 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FormEvent, KeyboardEvent, useEffect, useRef, useState } from "react";
 import PasswordInput from "@/components/PasswordInput";
+import AuthLayout, { AuthArrow } from "./AuthLayout";
+import styles from "./Auth.module.css";
 
 type AdminLoginFormProps = {
   initialError?: string;
+  initialSuccess?: string;
 };
 
-export default function AdminLoginForm({ initialError = "" }: AdminLoginFormProps) {
+export default function AdminLoginForm({ initialError = "", initialSuccess = "" }: AdminLoginFormProps) {
   const router = useRouter();
   const passwordRef = useRef<HTMLInputElement | null>(null);
   const [maNV, setMaNV] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState(initialError);
+  const [success, setSuccess] = useState(initialSuccess);
   const [loading, setLoading] = useState(false);
   const [successLoading, setSuccessLoading] = useState(false);
+  const [capsLock, setCapsLock] = useState(false);
 
   useEffect(() => {
     router.prefetch("/admin");
@@ -29,14 +34,19 @@ export default function AdminLoginForm({ initialError = "" }: AdminLoginFormProp
     }
   }
 
+  function checkCapsLock(e: KeyboardEvent<HTMLInputElement>) {
+    setCapsLock(e.getModifierState("CapsLock"));
+  }
+
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
 
     const cleanMaNV = maNV.trim();
     const cleanPassword = password.trim();
+    setSuccess("");
 
     if (!cleanMaNV || !cleanPassword) {
-      setError("Vui lòng nhập mã nhân viên và mật khẩu.");
+      setError("Xin nhập mã nhân viên và mật khẩu.");
       return;
     }
 
@@ -67,106 +77,79 @@ export default function AdminLoginForm({ initialError = "" }: AdminLoginFormProp
       router.replace(data.redirectTo || "/admin");
       router.refresh();
     } catch {
-      setError("Lỗi kết nối. Vui lòng thử lại.");
+      setError("Lỗi kết nối. Xin thử lại.");
       setLoading(false);
       setSuccessLoading(false);
     }
   }
 
   return (
-    <main className="admin-auth-page">
-      <section className="admin-auth-shell">
-        <aside className="admin-auth-hero" aria-label="Trung tâm quản trị">
-          <div className="admin-auth-brand">
-            <span className="admin-auth-logo">
-              <img src="/brand/vtdd-logo-v2.webp" alt="Viễn Thông Di Động" />
-            </span>
-            <span>
-              <b>Viễn Thông Di Động</b>
-              <small>Admin Command Center</small>
-            </span>
-          </div>
+    <AuthLayout headingId="admin-login-title" title="Đăng nhập quản trị"
+      description="Nhập thông tin tài khoản quản trị để tiếp tục.">
+      <form onSubmit={handleSubmit} noValidate>
+        <div className={styles.field}>
+          <label htmlFor="admin-maNV">Mã nhân viên quản trị</label>
+          <input
+            id="admin-maNV"
+            name="maNV"
+            type="text"
+            inputMode="text"
+            placeholder=" "
+            autoComplete="username"
+            value={maNV}
+            onChange={(e) => setMaNV(e.target.value)}
+            onKeyDown={handleMaNVKeyDown}
+            disabled={loading || successLoading}
+          />
+        </div>
 
-          <div className="admin-auth-copy">
-            <span>MODULE CONTROL</span>
-            <h1>
-              Quản trị vận hành
-            </h1>
-          </div>
+        <div className={styles.field}>
+          <label htmlFor="admin-password">Mật khẩu</label>
+          <PasswordInput
+            ref={passwordRef}
+            id="admin-password"
+            name="password"
+            placeholder=" "
+            autoComplete="current-password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            onKeyDown={checkCapsLock}
+            onKeyUp={checkCapsLock}
+            onBlur={() => setCapsLock(false)}
+            aria-describedby={capsLock ? "admin-login-caps" : undefined}
+            disabled={loading || successLoading}
+          />
+        </div>
+        {capsLock ? <p id="admin-login-caps" className={styles.caps}>Caps Lock đang bật.</p> : null}
 
-        </aside>
+        {error ? <p className={styles.error} role="alert">{error}</p> : success &&
+          <p className={styles.success} role="status">{success}</p>}
 
-        <section className="admin-auth-panel">
-          <div className="admin-auth-panel-head">
-            <span>ADMIN</span>
-            <div>
-              <h2>Đăng nhập quản trị</h2>
-            </div>
-          </div>
-
-          <form className="admin-auth-form" onSubmit={handleSubmit} noValidate>
-            <label htmlFor="admin-maNV">Mã nhân viên quản trị</label>
-            <input
-              id="admin-maNV"
-              name="maNV"
-              type="text"
-              inputMode="text"
-              placeholder="NV12345"
-              autoComplete="username"
-              value={maNV}
-              onChange={(e) => setMaNV(e.target.value)}
-              onKeyDown={handleMaNVKeyDown}
-              disabled={loading || successLoading}
-            />
-
-            <label htmlFor="admin-password">Mật khẩu</label>
-            <PasswordInput
-              ref={passwordRef}
-              id="admin-password"
-              name="password"
-              placeholder="Nhập mật khẩu tài khoản"
-              autoComplete="current-password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              disabled={loading || successLoading}
-            />
-
-            {error ? (
-              <div className="admin-auth-error" role="alert">
-                <b>Không thể xác thực</b>
-                <span>{error}</span>
-              </div>
-            ) : null}
-
-            <button type="submit" disabled={loading || successLoading}>
-              {successLoading
-                ? "Đang mở admin..."
-                : loading
-                  ? "Đang xác thực..."
-                  : "Đăng nhập Admin"}
-            </button>
-
-            <div className="admin-auth-actions">
-              <Link href="/admin/forgot-password" aria-disabled={loading || successLoading}>
-                Quên mật khẩu Admin
-              </Link>
-              <Link href="/" aria-disabled={loading || successLoading}>
-                Trang chủ
-              </Link>
-            </div>
-          </form>
-        </section>
-      </section>
+        <button className={styles.submit} type="submit" disabled={loading || successLoading}>
+          {successLoading
+            ? "Đang mở trang quản trị..."
+            : loading
+              ? "Đang xác thực..."
+              : "Đăng nhập"}
+          {loading || successLoading ? <span className={styles.spinner} aria-hidden="true" /> : (
+            <AuthArrow />
+          )}
+        </button>
+      </form>
+      <div className={styles.links}>
+        <Link href="/admin/forgot-password">Quên mật khẩu</Link>
+        <Link href="/"><span aria-hidden="true">← </span>Trang chủ</Link>
+      </div>
 
       {successLoading ? (
-        <div className="admin-auth-handoff-layer" aria-live="polite" aria-busy="true">
-          <div className="admin-auth-handoff-card">
-            <i />
+        <div className={styles.handoff} role="status">
+          <div className={styles.handoffCard}>
+            <span className={styles.spinner} aria-hidden="true" />
             <b>Đăng nhập thành công</b>
-            <p>Đang mở trung tâm quản trị, vui lòng chờ...</p>
+            <p>Đang mở trang quản trị, xin chờ...</p>
           </div>
         </div>
       ) : null}
-    </main>
+    </AuthLayout>
   );
 }

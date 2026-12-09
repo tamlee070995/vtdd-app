@@ -723,7 +723,7 @@ export default function InstallAppClient() {
               <h2>Link cài chỉ áp dụng cho điện thoại/tablet</h2>
             </div>
             <p>
-              Hệ thống nhận biết thiết bị hiện tại là Desktop/PC/Laptop. Vui lòng mở
+              Hệ thống nhận biết thiết bị hiện tại là Desktop/PC/Laptop. Xin mở
               https://vienthongdidong.com/install-app bằng Android hoặc Apple iOS để cài VTDD App ra màn hình chính.
             </p>
           </section>

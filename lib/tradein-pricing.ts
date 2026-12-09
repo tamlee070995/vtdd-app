@@ -1,3 +1,5 @@
+import { readDongNumber } from "./dong-amount";
+
 export const TRADEIN_GRADES = [1, 2, 3, 4, 5] as const;
 export type TradeinGrade = typeof TRADEIN_GRADES[number];
 export type PriceRange = { min: number; max: number; incomplete: boolean };
@@ -32,19 +34,12 @@ const text = (value: Cell) => String(value ?? "").trim();
 function column(headers: Cell[], aliases: string[], label: string) {
   const names = aliases.map(header);
   const index = headers.findIndex(value => names.includes(header(value)));
-  if (index < 0) throw new TradeinDataError(`Không tìm thấy cột ${label}. Vui lòng kiểm tra tiêu đề Google Sheet.`);
+  if (index < 0) throw new TradeinDataError(`Không tìm thấy cột ${label}. Xin kiểm tra tiêu đề Google Sheet.`);
   return index;
 }
 function money(value: Cell, location: string) {
-  if (value == null || value === "") return 0;
-  let n: number;
-  if (typeof value === "number") n = value;
-  else {
-    const raw = text(value);
-    if (!raw) return 0;
-    if (!/^\d[\d.,\s]*(?:₫|đ|vnd)?$/i.test(raw)) throw new TradeinDataError(`${location}: giá không hợp lệ.`);
-    n = Number(raw.replace(/[^0-9]/g, ""));
-  }
+  if (!text(value)) return 0;
+  const n = readDongNumber(typeof value === "number" ? value : text(value));
   if (!Number.isSafeInteger(n) || n < 0 || n > 1_000_000_000) throw new TradeinDataError(`${location}: giá không hợp lệ.`);
   return n;
 }

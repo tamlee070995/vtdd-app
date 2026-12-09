@@ -183,7 +183,7 @@ export async function POST(req: NextRequest) {
     }
 
     if (!maNV || !password) {
-      return jsonError("Vui lòng nhập mã nhân viên và mật khẩu.");
+      return jsonError("Xin nhập mã nhân viên và mật khẩu.");
     }
 
     const staff = await findStaffByMaNV(maNV);
@@ -242,6 +242,6 @@ export async function POST(req: NextRequest) {
     return res;
   } catch (err: any) {
     console.error("ADMIN_LOGIN_ERROR:", err?.message || err);
-    return jsonError("Lỗi đăng nhập Admin. Vui lòng thử lại sau.", 500);
+    return jsonError("Lỗi đăng nhập Admin. Xin thử lại sau.", 500);
   }
 }

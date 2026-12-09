@@ -1,0 +1,12 @@
+[Unit]
+Description=Move old VTDD fee price sheets out of the active snapshot
+
+[Service]
+Type=oneshot
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/vtdd/tradein-fee /run/lock
+ExecStart=/usr/bin/flock /run/lock/vtdd-release.lock /opt/node-current/bin/node /usr/local/libexec/vtdd-fee-price-retirement.cjs --apply /var/lib/vtdd/tradein-fee/source.json

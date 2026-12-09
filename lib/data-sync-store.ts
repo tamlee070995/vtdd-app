@@ -431,7 +431,7 @@ async function importStaff(csvText: string) {
     })
     .filter(Boolean) as Array<Record<string, unknown>>;
 
-  if (rows.length === 0) throw new Error("File Data_Staff không có dòng hợp lệ.");
+  if (rows.length === 0) throw new Error("Tập tin Data_Staff không có dòng hợp lệ.");
 
   await insertChunks("staff", rows, { onConflict: "ma_nv" });
   const stores = await rebuildStoresFromStaff();
@@ -599,7 +599,7 @@ export async function previewSyncCsv(target: string, csvText: string) {
       (row) => cleanCode(row.ma_nv),
       (row) => `${clean(row.ma_nv)} - ${clean(row.staff_name)}`
     );
-    if (duplicate.groups > 0) warnings.push(`File có ${duplicate.groups} mã nhân viên bị trùng: ${duplicate.samples.join(", ")}.`);
+    if (duplicate.groups > 0) warnings.push(`Tập tin có ${duplicate.groups} mã nhân viên bị trùng: ${duplicate.samples.join(", ")}.`);
     if (incoming.size !== rows.length) willSkip += rows.length - incoming.size;
   } else if (importTarget === "pmh_codes") {
     rows = dataRowsFromCsv(csvText, "pmh_codes")
@@ -641,7 +641,7 @@ export async function previewSyncCsv(target: string, csvText: string) {
     samples = sampleRows(rows, ["request_id", "created_at_text", "ma_st", "ma_nv", "status", "support_type"]);
   }
 
-  if (rows.length === 0) warnings.push("Không tìm thấy dòng dữ liệu hợp lệ trong file.");
+  if (rows.length === 0) warnings.push("Không tìm thấy dòng dữ liệu hợp lệ trong tập tin.");
 
   return {
     target: importTarget,
@@ -665,7 +665,7 @@ export async function importSyncCsv(target: string, csvText: string) {
 
   if (target === "products_new") {
     const rows = buildNewProductRows(csvText);
-    if (rows.length === 0) throw new Error("File Data_Moi không có dòng hợp lệ.");
+    if (rows.length === 0) throw new Error("Tập tin Data_Moi không có dòng hợp lệ.");
     await deleteRows("products_new", { id: notIsNull() }, { returning: "minimal" });
     await insertChunks("products_new", rows);
     return { target, imported: rows.length, skipped: 0, mode: "replace" };
@@ -695,7 +695,7 @@ export async function importSyncCsv(target: string, csvText: string) {
   }
 
   const rows = buildPincodeRequestRows(csvText);
-  if (rows.length === 0) throw new Error("File Data_PincodeAudit không có dòng hợp lệ.");
+  if (rows.length === 0) throw new Error("Tập tin Data_PincodeAudit không có dòng hợp lệ.");
   await insertChunks("pincode_requests", rows, { onConflict: "request_id" });
   return { target, imported: rows.length, skipped: 0, mode: "upsert" };
 }
@@ -965,16 +965,16 @@ export async function restoreBackupJson(jsonText: string) {
   try {
     parsed = JSON.parse(jsonText);
   } catch {
-    throw new Error("File backup JSON không hợp lệ.");
+    throw new Error("Bản sao lưu JSON không hợp lệ.");
   }
 
   const tables = parsed?.tables;
   if (!tables || typeof tables !== "object" || Array.isArray(tables)) {
-    throw new Error("File backup thiếu mục tables.");
+    throw new Error("Bản sao lưu thiếu mục tables.");
   }
 
   const configs = BACKUP_TABLES.filter((item) => Object.prototype.hasOwnProperty.call(tables, item.table));
-  if (!configs.length) throw new Error("File backup không có bảng nào phù hợp để khôi phục.");
+  if (!configs.length) throw new Error("Bản sao lưu không có bảng nào phù hợp để khôi phục.");
 
   const result: Record<string, { before: number; restored: number; after: number }> = {};
 
@@ -993,13 +993,13 @@ export async function restoreBackupJson(jsonText: string) {
       Object.prototype.hasOwnProperty.call(sampleStaff, "security_answer");
 
     if (!hasFullAccountColumns) {
-      throw new Error("File backup này thiếu thông tin tài khoản nhân viên. Vui lòng dùng backup mới tạo sau khi đã cập nhật chức năng backup đầy đủ.");
+      throw new Error("Bản sao lưu này thiếu thông tin tài khoản nhân viên. Xin dùng backup mới tạo sau khi đã cập nhật chức năng backup đầy đủ.");
     }
   }
 
   const settingsRows = tables.system_settings;
   if (Array.isArray(settingsRows) && settingsRows.some((row: any) => clean(row?.value) === "[REDACTED]")) {
-    throw new Error("File backup này có cấu hình hệ thống bị ẩn [REDACTED], không thể khôi phục đầy đủ.");
+    throw new Error("Bản sao lưu này có cấu hình hệ thống bị ẩn [REDACTED], không thể khôi phục đầy đủ.");
   }
 
   for (const config of [...configs].reverse()) {

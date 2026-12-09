@@ -12,7 +12,7 @@ export async function getTradeinSnapshot(): Promise<TradeinSnapshot | null> {
   if (!rows.length) return null;
   const snapshot = JSON.parse(rows[0].value) as TradeinSnapshot;
   if (snapshot.schemaVersion !== 1 || !snapshot.version || !snapshot.syncedAt || !Array.isArray(snapshot.oldProducts) || !Array.isArray(snapshot.newProducts)) {
-    throw new TradeinDataError("Không đọc được bảng giá đã lưu. Vui lòng đồng bộ lại từ Admin.", 503);
+    throw new TradeinDataError("Không đọc được bảng giá đã lưu. Xin đồng bộ lại từ Admin.", 503);
   }
   return snapshot;
 }

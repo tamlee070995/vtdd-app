@@ -52,11 +52,11 @@ export default function DemoAdminTool({ showToast }: Props) {
   function canLeave() { return !dirty || window.confirm("Nội dung chưa lưu. Bạn muốn bỏ thay đổi để tiếp tục?"); }
 
   async function upload(file: File) {
-    if (file.size > 4 * 1024 * 1024) throw new Error("Tệp tối đa 4MB. Với tệp lớn hơn, hãy dán liên kết HTTPS.");
+    if (file.size > 4 * 1024 * 1024) throw new Error("Tập tin tối đa 4MB. Với tập tin lớn hơn, hãy dán liên kết HTTPS.");
     const form = new FormData(); form.append("file", file);
     const res = await fetch("/api/admin/demo/upload", { method:"POST", body:form });
     const json = await res.json();
-    if (!res.ok || !json.success) throw new Error(json.message || "Không tải được tệp.");
+    if (!res.ok || !json.success) throw new Error(json.message || "Không tải được tập tin.");
     return json as { url: string; kind: "image" | "file"; name: string };
   }
   async function addUpload(file: File | undefined, kind: "images" | "files") {
@@ -64,10 +64,10 @@ export default function DemoAdminTool({ showToast }: Props) {
     setBusy("upload"); setError("");
     try {
       const result = await upload(file);
-      if (kind === "images" && result.kind !== "image") throw new Error("Vui lòng chọn ảnh hợp lệ.");
+      if (kind === "images" && result.kind !== "image") throw new Error("Xin chọn ảnh hợp lệ.");
       setGuide(value => ({ ...value, [kind]: [...value[kind], { url:result.url, label:file.name }], features:{...value.features,[kind]:true} }));
       setDirty(true); setPreview(null);
-    } catch(err) { setError(err instanceof Error ? err.message : "Không tải được tệp."); }
+    } catch(err) { setError(err instanceof Error ? err.message : "Không tải được tập tin."); }
     finally { setBusy(""); }
   }
   async function finalGuide() {
@@ -111,13 +111,13 @@ export default function DemoAdminTool({ showToast }: Props) {
       {guide[kind].map((item,index) => <div key={index}>
         <div className={styles.mediaRow}>
           <label className={styles.field}>{kind==="images" ? "Liên kết ảnh" : "Liên kết tải về"}<input type="url" value={item.url} onChange={event => updateMedia(kind,index,{url:event.target.value})} disabled={!!busy} placeholder="https://..." /></label>
-          <label className={styles.field}>{kind==="images" ? "Chú thích ảnh" : "Tên tệp"}<input value={item.label} maxLength={160} onChange={event => updateMedia(kind,index,{label:event.target.value})} disabled={!!busy} /></label>
-          <button className={styles.button} type="button" onClick={() => change({[kind]:guide[kind].filter((_,i)=>i!==index)})} disabled={!!busy} aria-label={`Bỏ ${kind==="images" ? "ảnh" : "tệp"} ${index+1}`}>Bỏ</button>
+          <label className={styles.field}>{kind==="images" ? "Chú thích ảnh" : "Tên tập tin"}<input value={item.label} maxLength={160} onChange={event => updateMedia(kind,index,{label:event.target.value})} disabled={!!busy} /></label>
+          <button className={styles.button} type="button" onClick={() => change({[kind]:guide[kind].filter((_,i)=>i!==index)})} disabled={!!busy} aria-label={`Bỏ ${kind==="images" ? "ảnh" : "tập tin"} ${index+1}`}>Bỏ</button>
         </div>
       </div>)}
       <div className={styles.actions}>
-        <button className={styles.button} type="button" onClick={() => change({[kind]:[...guide[kind],{url:"",label:""}]})} disabled={!!busy || guide[kind].length >= (kind==="images" ? 20 : 15)}>+ Thêm liên kết {kind==="images" ? "ảnh" : "tệp"}</button>
-        <label className={styles.upload}>Tải {kind==="images" ? "ảnh" : "tệp"} lên<input type="file" accept={kind==="images" ? "image/png,image/jpeg,image/webp,image/gif" : ".pdf,.zip,.apk,.docx,.xlsx"} disabled={!!busy || guide[kind].length >= (kind==="images" ? 20 : 15)} onChange={event => { const file=event.target.files?.[0]; event.target.value=""; void addUpload(file,kind); }} /></label>
+        <button className={styles.button} type="button" onClick={() => change({[kind]:[...guide[kind],{url:"",label:""}]})} disabled={!!busy || guide[kind].length >= (kind==="images" ? 20 : 15)}>+ Thêm liên kết {kind==="images" ? "ảnh" : "tập tin"}</button>
+        <label className={styles.upload}>Tải {kind==="images" ? "ảnh" : "tập tin"} lên<input type="file" accept={kind==="images" ? "image/png,image/jpeg,image/webp,image/gif" : ".pdf,.zip,.apk,.docx,.xlsx"} disabled={!!busy || guide[kind].length >= (kind==="images" ? 20 : 15)} onChange={event => { const file=event.target.files?.[0]; event.target.value=""; void addUpload(file,kind); }} /></label>
       </div>
     </>;
   }
@@ -130,7 +130,7 @@ export default function DemoAdminTool({ showToast }: Props) {
     </div></div>
     {error ? <UiNotice busy={!!busy || loading} onRetry={() => { if (canLeave()) void load(); }} retryLabel={brands.length ? "Tải lại trạng thái" : "Thử lại"}>{error}{dirty && <p>Nội dung chưa lưu vẫn còn trong trình soạn thảo.</p>}</UiNotice> : null}
     {message ? <UiNotice tone="success">{message}</UiNotice> : null}
-    {busy ? <UiNotice tone="loading">{busy === "upload" ? "Đang tải tệp…" : busy === "preview" ? "Đang chuẩn bị bản xem trước…" : "Đang lưu thay đổi. Vui lòng chờ kết quả…"}</UiNotice> : null}
+    {busy ? <UiNotice tone="loading">{busy === "upload" ? "Đang tải tập tin…" : busy === "preview" ? "Đang chuẩn bị bản xem trước…" : "Đang lưu thay đổi. Xin chờ kết quả…"}</UiNotice> : null}
     {adding ? <form className={styles.formPanel} onSubmit={event => { event.preventDefault(); if(canLeave())void save("CREATE",{name:newName}); }}>
       <label className={styles.field}>Tên hãng mới<input required maxLength={60} value={newName} placeholder="Ví dụ: Samsung" onChange={event=>setNewName(event.target.value)} disabled={!!busy} /></label>
       <div className={styles.actions}><button className={`${styles.button} ${styles.publish}`} type="submit" disabled={!!busy}>Tạo bản nháp</button><button className={styles.button} type="button" disabled={!!busy} onClick={()=>setAdding(false)}>Hủy</button></div>
@@ -144,7 +144,7 @@ export default function DemoAdminTool({ showToast }: Props) {
           <div className={styles.twoFields}><label className={styles.field}>Tên hãng<input value={guide.name} maxLength={60} disabled={!!busy} onChange={event=>change({name:event.target.value})} /></label><label className={styles.field}>Tiêu đề trang<input value={guide.title} maxLength={160} disabled={!!busy} onChange={event=>change({title:event.target.value})} /></label></div>
           <label className={styles.field}>Mô tả ngắn<textarea rows={2} maxLength={400} value={guide.summary} disabled={!!busy} onChange={event=>change({summary:event.target.value})} /></label>
         </div>
-        <p className={styles.sectionTitle}>Các phần hiển thị trên trang hãng</p><div className={styles.checks}>{([["text","Nội dung hướng dẫn"],["images","Ảnh minh họa"],["video","Video hướng dẫn"],["files","Tệp / công cụ tải về"]] as [keyof DemoFeatures,string][]).map(([key,label])=><label className={styles.check} key={key}><input type="checkbox" checked={guide.features[key]} disabled={!!busy} onChange={event=>change({features:{...guide.features,[key]:event.target.checked}})} />{label}</label>)}</div>
+        <p className={styles.sectionTitle}>Các phần hiển thị trên trang hãng</p><div className={styles.checks}>{([["text","Nội dung hướng dẫn"],["images","Hình minh họa"],["video","Video hướng dẫn"],["files","Tập tin / công cụ tải về"]] as [keyof DemoFeatures,string][]).map(([key,label])=><label className={styles.check} key={key}><input type="checkbox" checked={guide.features[key]} disabled={!!busy} onChange={event=>change({features:{...guide.features,[key]:event.target.checked}})} />{label}</label>)}</div>
         <p className={styles.sectionTitle}>Nội dung hướng dẫn</p><p className={styles.note}>Dùng tiêu đề và danh sách để chia các bước. Tắt “Nội dung hướng dẫn” sẽ ẩn phần này trên trang hãng.</p>
         <Editor key={selected} tinymceScriptSrc="/tinymce/tinymce.min.js" licenseKey="gpl" disabled={!!busy} value={guide.body} onInit={(_event,instance)=>{editor.current=instance;}} onEditorChange={value=>{if(value!==guide.body)change({body:value});}} init={{
           height:400, menubar:"edit insert format table", branding:true, promotion:false, convert_urls:false, relative_urls:false, remove_script_host:false,
@@ -154,9 +154,9 @@ export default function DemoAdminTool({ showToast }: Props) {
           content_css: ["default", "/fonts/roboto/roboto.css"],
           content_style:"body{font-family:Roboto,Arial,sans-serif;font-size:15px;line-height:1.7;color:#07111f}img{max-width:100%;height:auto}"
         }} />
-        <p className={styles.sectionTitle}>Ảnh minh họa</p>{mediaFields("images")}
-        <p className={styles.sectionTitle}>Video hướng dẫn</p><label className={styles.field}>Liên kết video<input type="url" value={guide.videoUrl} disabled={!!busy} onChange={event=>change({videoUrl:event.target.value})} placeholder="Liên kết YouTube, Vimeo hoặc tệp MP4 / WebM" /></label>
-        <p className={styles.sectionTitle}>Tài liệu / công cụ tải về</p>{mediaFields("files")}<p className={styles.note}>Tải lên tối đa 4MB mỗi tệp. Với video hoặc tệp lớn hơn, dán liên kết HTTPS.</p>
+        <p className={styles.sectionTitle}>Hình minh họa</p>{mediaFields("images")}
+        <p className={styles.sectionTitle}>Video hướng dẫn</p><label className={styles.field}>Liên kết video<input type="url" value={guide.videoUrl} disabled={!!busy} onChange={event=>change({videoUrl:event.target.value})} placeholder="Liên kết YouTube, Vimeo hoặc tập tin MP4 / WebM" /></label>
+        <p className={styles.sectionTitle}>Tài liệu / công cụ tải về</p>{mediaFields("files")}<p className={styles.note}>Tải lên tối đa 4MB mỗi tập tin. Với video hoặc tập tin lớn hơn, dán liên kết HTTPS.</p>
         <p className={styles.sectionTitle}>Quản lý hiển thị</p><div className={styles.actions}>
           <button className={styles.button} disabled={!!busy} type="button" onClick={()=>void save("SET_VISIBILITY",{visible:!current.visible})}>{current.visible ? "Ẩn hãng khỏi danh mục" : "Hiện hãng trong danh mục"}</button>
           {current.published ? <button className={styles.button} disabled={!!busy} type="button" onClick={()=>void save("UNPUBLISH")}>Ngừng xuất bản</button> : null}

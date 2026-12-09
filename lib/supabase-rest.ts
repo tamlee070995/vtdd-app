@@ -1,4 +1,5 @@
 type SelectOptions = {
+  signal?: AbortSignal;
   select?: string;
   filters?: Record<string, string>;
   order?: string;
@@ -9,6 +10,7 @@ type SelectOptions = {
 type WriteOptions = {
   onConflict?: string;
   returning?: "minimal" | "representation";
+  signal?: AbortSignal;
 };
 
 function cleanUrl(value: string) {
@@ -138,7 +140,7 @@ export function notIsNull() {
 }
 
 export async function selectRows<T>(table: string, options: SelectOptions = {}) {
-  return request<T[]>(`${table}?${buildQuery(options)}`);
+  return request<T[]>(`${table}?${buildQuery(options)}`,{signal:options.signal});
 }
 
 export async function selectAllRows<T>(table: string, options: Omit<SelectOptions, "limit" | "offset"> = {}) {
@@ -166,6 +168,7 @@ export async function insertRows<T>(table: string, rows: Record<string, unknown>
 
   return request<T[]>(`${table}${params.toString() ? `?${params.toString()}` : ""}`, {
     method: "POST",
+    signal: options.signal,
     headers: { Prefer: prefer },
     body: JSON.stringify(rows),
   });

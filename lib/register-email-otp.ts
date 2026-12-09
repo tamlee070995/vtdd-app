@@ -146,7 +146,7 @@ export function checkRegisterEmailOtpRateLimit(input: { ip: string; maNV: string
 
   return checks.every(([key, limit, windowMs]) => consumeOtpBucket(key, limit, windowMs))
     ? ""
-    : "Bạn đã yêu cầu OTP quá nhiều lần. Vui lòng thử lại sau ít phút.";
+    : "Bạn đã yêu cầu OTP quá nhiều lần. Xin thử lại sau ít phút.";
 }
 
 export function getRegisterEmailOtpCooldown(req: NextRequest, input: { email: string; maNV: string; maST: string }) {

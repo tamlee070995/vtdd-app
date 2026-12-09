@@ -84,7 +84,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json(
         {
           success: false,
-          message: "Không tìm thấy file ảnh.",
+          message: "Không tìm thấy tập tin ảnh.",
         },
         { status: 400 }
       );
@@ -106,7 +106,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json(
         {
           success: false,
-          message: "Ảnh quá lớn. Vui lòng dùng ảnh dưới 10MB.",
+          message: "Ảnh quá lớn. Xin dùng ảnh dưới 10MB.",
         },
         { status: 400 }
       );

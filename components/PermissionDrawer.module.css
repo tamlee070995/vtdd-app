@@ -13,7 +13,7 @@
 .groupHead { display:flex;align-items:center;gap:12px;min-height:52px;padding:10px;cursor:pointer;list-style:none; }
 .groupHead::-webkit-details-marker { display:none; }.groupHead b { flex:1;font-size:15px; }.groupHead span { font-size:13px;color:#64748b; }
 .moduleToggle { display:flex;align-items:center;gap:10px;padding:10px;font-size:14px; }.moduleToggle input { width:18px;height:18px; }
-.drawer :is(button,summary,input):focus-visible { outline:2px solid #b58b00;outline-offset:2px; }
+.drawer :is(button,summary):focus-visible { outline:2px solid #b58b00;outline-offset:2px; }
 @media(max-width:700px) { .drawer { width:100%; }.header,.footer { padding:16px; }.scroll { padding:8px; }.trigger { justify-self:start; }.groupHead { gap:8px; }.groupHead b { font-size:14px; } }
 
 .card.card { grid-template-columns:minmax(0,1fr) auto;align-items:center;min-height:100px; }

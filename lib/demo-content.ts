@@ -46,7 +46,7 @@ export function demoUrl(value: unknown): string {
     const url = new URL(raw);
     if (url.protocol !== "https:" || url.username || url.password) throw new Error();
     return url.href;
-  } catch { throw new DemoContentError("Vui lòng dùng liên kết HTTPS hợp lệ."); }
+  } catch { throw new DemoContentError("Xin dùng liên kết HTTPS hợp lệ."); }
 }
 export function demoVideoEmbed(value: string): string {
   if (!value) return "";
@@ -79,18 +79,18 @@ export function normalizeDemoGuide(value: unknown): DemoGuide {
   const data = value as Record<string, unknown>;
   const name = limited(data.name, 60, "Tên hãng");
   const title = limited(data.title, 160, "Tiêu đề");
-  if (!name || !title) throw new DemoContentError("Vui lòng nhập tên hãng và tiêu đề trang.");
+  if (!name || !title) throw new DemoContentError("Xin nhập tên hãng và tiêu đề trang.");
   const rawBody = limited(data.body, 30000, "Nội dung");
-  if (/src\s*=\s*["'](?:blob:|data:)/i.test(rawBody)) throw new DemoContentError("Ảnh chưa tải lên xong. Vui lòng chờ rồi lưu lại.");
+  if (/src\s*=\s*["'](?:blob:|data:)/i.test(rawBody)) throw new DemoContentError("Ảnh chưa tải lên xong. Xin chờ rồi lưu lại.");
   const flags = data.features && typeof data.features === "object" ? data.features as Record<string, unknown> : {};
   const videoUrl = demoUrl(data.videoUrl);
   if (videoUrl && !demoVideoEmbed(videoUrl) && !/\.(mp4|webm|ogg)(?:[?#]|$)/i.test(videoUrl)) {
-    throw new DemoContentError("Video cần là liên kết YouTube, Vimeo hoặc tệp MP4 / WebM / OGG.");
+    throw new DemoContentError("Video cần là liên kết YouTube, Vimeo hoặc tập tin MP4 / WebM / OGG.");
   }
   return {
     name, title, summary: limited(data.summary, 400, "Mô tả"), body: sanitizeHtml(rawBody),
     features: { text: flags.text !== false, images: flags.images !== false, video: flags.video === true, files: flags.files === true },
-    images: mediaList(data.images, 20, "Ảnh"), videoUrl, files: mediaList(data.files, 15, "Tệp đính kèm"),
+    images: mediaList(data.images, 20, "Ảnh"), videoUrl, files: mediaList(data.files, 15, "Tập tin đính kèm"),
   };
 }
 export function emptyDemoGuide(name: string): DemoGuide {
@@ -115,7 +115,7 @@ export function hasDemoContent(guide: DemoGuide) {
 }
 
 export function changeDemoBrand(current: DemoBrand, payload: Record<string, unknown>, revision: string, now: string): DemoBrand {
-  if (payload.revision !== current.revision) throw new DemoContentError("Nội dung đã được cập nhật ở phiên khác. Vui lòng tải lại danh sách.", 409);
+  if (payload.revision !== current.revision) throw new DemoContentError("Nội dung đã được cập nhật ở phiên khác. Xin tải lại danh sách.", 409);
   const next = structuredClone(current);
   switch (payload.action) {
     case "SAVE_DRAFT":
@@ -139,6 +139,6 @@ export function changeDemoBrand(current: DemoBrand, payload: Record<string, unkn
   }
   next.revision = revision;
   next.updatedAt = now;
-  if (JSON.stringify(next).length > 44000) throw new DemoContentError("Nội dung quá dài. Vui lòng chia bớt nội dung hoặc giảm số liên kết.");
+  if (JSON.stringify(next).length > 44000) throw new DemoContentError("Nội dung quá dài. Xin chia bớt nội dung hoặc giảm số liên kết.");
   return next;
 }

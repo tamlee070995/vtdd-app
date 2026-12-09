@@ -229,10 +229,6 @@
   padding:10px 11px;
   outline:none;
 }
-.page input:focus {
-  border-color:#b08b00;
-  box-shadow:0 0 0 3px #ffd40026;
-}
 .label>input {
   display:block;
   width:100%;
@@ -792,10 +788,6 @@
     padding:8px 12px;
     font-size:11px;
   }
-  .page .paperInput:focus {
-    outline:2px solid #fff7;
-    outline-offset:2px;
-  }
 }
 @media(max-width:359px) {
   .page {
@@ -917,5 +909,5 @@
 .printBar { left:calc(50% + var(--portal-sidebar-width,0px) / 2); width:min(1240px,calc(100% - var(--portal-sidebar-width,0px) - 44px)); bottom:calc(18px + var(--portal-bottom-nav-space,0px)); }
 .page { padding-bottom:110px; }
 .notice { bottom:calc(110px + var(--portal-bottom-nav-space,0px)); }
-@media(max-width:760px) { .printBar { width:calc(100% - 24px); bottom:calc(12px + var(--portal-bottom-nav-space,0px)); } .page .paperInput:focus { outline:2px solid #888; } }
+@media(max-width:760px) { .printBar { width:calc(100% - 24px); bottom:calc(12px + var(--portal-bottom-nav-space,0px)); } }
 @media print { .page { padding:0; } }

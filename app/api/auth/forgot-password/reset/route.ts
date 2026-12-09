@@ -27,7 +27,7 @@ export async function POST(req: NextRequest) {
 
     if (!maNV || !otp || !newPassword || !confirmPassword) {
       return NextResponse.json(
-        { success: false, message: "Vui lòng nhập đầy đủ mã nhân viên, OTP và mật khẩu mới." },
+        { success: false, message: "Xin nhập đầy đủ mã nhân viên, OTP và mật khẩu mới." },
         { status: 400 }
       );
     }
@@ -75,7 +75,7 @@ export async function POST(req: NextRequest) {
 
     if (!expiresAt || Date.now() > expiresAt) {
       return NextResponse.json(
-        { success: false, message: "Mã OTP đã hết hạn. Vui lòng gửi lại mã mới." },
+        { success: false, message: "Mã OTP đã hết hạn. Xin gởi lại mã mới." },
         { status: 400 }
       );
     }
@@ -96,7 +96,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({
       success: true,
-      message: "Đã đặt lại mật khẩu thành công. Vui lòng đăng nhập lại.",
+      message: "Đã đặt lại mật khẩu thành công. Xin đăng nhập lại.",
     });
   } catch (err: any) {
     console.error("STAFF_FORGOT_RESET_ERROR:", err?.message || err);

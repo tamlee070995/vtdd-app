@@ -11,7 +11,7 @@ const MAX_OTP_PER_DAY = 3;
 const STAFF_GMAIL_MISMATCH_MESSAGE =
   "Mã nhân viên và Gmail không khớp với tài khoản đã đăng ký.";
 const STAFF_INACTIVE_MESSAGE =
-  "Tài khoản chưa Active hoặc đã bị khóa. Vui lòng liên hệ Admin.";
+  "Tài khoản chưa Active hoặc đã bị khóa. Xin liên hệ Admin.";
 
 function makeOtp() {
   return String(Math.floor(100000 + Math.random() * 900000));
@@ -88,7 +88,7 @@ export async function POST(req: NextRequest) {
 
     if (!maNV || !gmailInput) {
       return NextResponse.json(
-        { success: false, message: "Vui lòng nhập mã nhân viên và Gmail đã đăng ký." },
+        { success: false, message: "Xin nhập mã nhân viên và Gmail đã đăng ký." },
         { status: 400 }
       );
     }
@@ -125,7 +125,7 @@ export async function POST(req: NextRequest) {
         {
           success: false,
           retryAfterSec,
-          message: `Mã OTP cũ vẫn còn hiệu lực. Vui lòng chờ khoảng ${Math.ceil(retryAfterSec / 60)} phút để gửi lại mã mới.`,
+          message: `Mã OTP cũ vẫn còn hiệu lực. Xin chờ khoảng ${Math.ceil(retryAfterSec / 60)} phút để gởi lại mã mới.`,
         },
         { status: 429 }
       );
@@ -139,7 +139,7 @@ export async function POST(req: NextRequest) {
         {
           success: false,
           dailyLimitReached: true,
-          message: "Mã nhân viên này đã gửi OTP quá 3 lần trong ngày. Vui lòng thử lại vào ngày mai hoặc liên hệ Admin.",
+          message: "Mã nhân viên này đã gởi OTP quá 3 lần trong ngày. Xin thử lại vào ngày mai hoặc liên hệ Admin.",
         },
         { status: 429 }
       );
@@ -167,14 +167,14 @@ export async function POST(req: NextRequest) {
       success: true,
       retryAfterSec: Math.floor(OTP_TTL_MS / 1000),
       remainingToday: MAX_OTP_PER_DAY - (currentCount + 1),
-      message: `Đã gửi mã xác thực đến Gmail ${maskEmail(gmail)}. Còn ${MAX_OTP_PER_DAY - (currentCount + 1)} lượt gửi trong hôm nay.`,
+      message: `Đã gởi mã xác thực đến Gmail ${maskEmail(gmail)}. Còn ${MAX_OTP_PER_DAY - (currentCount + 1)} lượt gởi trong hôm nay.`,
     });
   } catch (err: any) {
     console.error("STAFF_FORGOT_OTP_ERROR:", err?.message || err);
     return NextResponse.json(
       {
         success: false,
-        message: `Không gửi được mã xác thực. ${getPublicMailError(err)}`,
+        message: `Không gởi được mã xác thực. ${getPublicMailError(err)}`,
       },
       { status: 500 }
     );

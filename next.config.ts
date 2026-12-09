@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { LEGACY_PMH_PATH, PMH_PATH } from "./lib/pmh-path";
 
 const securityHeaders = [
   { key: "X-DNS-Prefetch-Control", value: "off" },
@@ -45,6 +46,7 @@ const noStoreHeaders = [
 const nextConfig: NextConfig = {
   async redirects() {
     return [
+      { source: LEGACY_PMH_PATH, destination: PMH_PATH, permanent: true },
       {
         source: "/tradein-price/sticker-tcdm",
         destination: "/sticker-tcdm",
@@ -62,6 +64,7 @@ const nextConfig: NextConfig = {
       { source: "/staff/:path*", headers: noStoreHeaders },
       { source: "/cong-cu-ho-tro", headers: noStoreHeaders },
       { source: "/cong-cu-ho-tro/:path*", headers: noStoreHeaders },
+      { source: PMH_PATH, headers: noStoreHeaders },
     ];
   },
 };

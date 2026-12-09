@@ -11,9 +11,9 @@ export async function GET() {
     const access = await getTradeinAccess();
     if (access.locked) return NextResponse.json({ success: false, code: "TRADEIN_LOCKED", status: { locked: true, message: access.message, priceUpdatedAt: "" } }, { status: 503 });
     const [snapshot, gradeGuide] = await Promise.all([getTradeinSnapshot(), getTradeinGradeGuide()]);
-    if (!snapshot) return NextResponse.json({ success: false, message: "Bảng giá đang được cập nhật. Vui lòng quay lại sau." }, { status: 503 });
+    if (!snapshot) return NextResponse.json({ success: false, message: "Bảng giá đang được cập nhật. Xin quay lại sau." }, { status: 503 });
     return NextResponse.json({ success: true, data: publicTradeinData(snapshot), gradeGuide: gradeGuide.descriptions });
   } catch {
-    return NextResponse.json({ success: false, message: "Chưa tải được bảng giá. Vui lòng thử lại sau." }, { status: 503 });
+    return NextResponse.json({ success: false, message: "Chưa tải được bảng giá. Xin thử lại sau." }, { status: 503 });
   }
 }

@@ -1,62 +1,21 @@
-import Link from "next/link";
+import type { Metadata } from "next";
+import AuthLayout from "@/components/AuthLayout";
 import StaffLoginForm from "@/components/StaffLoginForm";
 
 type PageProps = {
-  searchParams?: Promise<{ error?: string; next?: string }> | { error?: string; next?: string };
+  searchParams?: Promise<{ error?: string; next?: string }>;
 };
 
 export const dynamic = "force-dynamic";
+export const metadata: Metadata = { title: "Đăng nhập nhân viên" };
 
 export default async function LoginPage({ searchParams }: PageProps) {
   const params = searchParams ? await searchParams : {};
   const error = typeof params?.error === "string" ? params.error : "";
   const next = typeof params?.next === "string" ? params.next : "";
 
-  return (
-    <main className="staff-auth-page">
-      <section className="staff-auth-shell">
-        <header className="staff-auth-topbar">
-          <Link className="staff-auth-brand" href="/">
-            <span className="staff-auth-logo">
-              <img src="/brand/vtdd-logo-v2.webp" alt="Viễn Thông Di Động" />
-            </span>
-            <span>
-              <b>Viễn Thông Di Động</b>
-              <small>Staff Portal</small>
-            </span>
-          </Link>
-
-          <Link className="staff-auth-home" href="/">
-            Trang chủ
-          </Link>
-        </header>
-
-        <section className="staff-auth-hero" aria-label="Đăng nhập nhân viên">
-          <div className="staff-auth-hero-copy">
-            <span className="staff-auth-kicker">EMPLOYEE ACCESS</span>
-            <h1>
-              Truy cập nội bộ,
-              <span>thao tác nhanh hơn.</span>
-            </h1>
-            <p>
-              Đăng nhập bằng mã nhân viên để sử dụng các công cụ được cấp quyền
-              và theo dõi thông tin phục vụ vận hành.
-            </p>
-          </div>
-
-          <div className="staff-auth-signal" aria-hidden="true">
-            <i />
-            <span>Hệ thống sẵn sàng</span>
-          </div>
-        </section>
-
-        <StaffLoginForm initialError={error} next={next} />
-
-        <footer className="staff-auth-footer">
-          <span>VTDD Internal</span>
-          <span>Secure Staff Login</span>
-        </footer>
-      </section>
-    </main>
-  );
+  return <AuthLayout theme="staff" headingId="staff-login-title" title="Đăng nhập nhân viên"
+    heroTitle={["Cổng nội bộ", "nhân viên"]} description="Dùng mã nhân viên để vào các công cụ được cấp quyền.">
+    <StaffLoginForm initialError={error} next={next} />
+  </AuthLayout>;
 }

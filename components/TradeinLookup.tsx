@@ -3,7 +3,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import maintenanceArtwork from "@/public/illustrations/tradein-maintenance.png";
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { calculateTradeinQuote, formatTradeinRange, TRADEIN_GRADES,
   type NewTradeinProduct, type OldTradeinProduct, type PriceRange } from "@/lib/tradein-pricing";
 import useTradeinPage from "./useTradeinPage";
@@ -12,6 +12,7 @@ import styles from "./Tradein.module.css";
 import { suggestTradeinProducts } from "@/lib/tradein-search";
 import UiNotice from "./UiNotice";
 import TradeinGradeInfo from "./TradeinGradeInfo";
+import { rememberTradeinLookup } from "@/lib/portal-recent-lookups";
 
 type SearchProduct = { id: string; brand: string; model: string; storage?: string };
 const priceNumber = new Intl.NumberFormat("vi-VN");
@@ -75,10 +76,22 @@ function ProductSearch<T extends SearchProduct>({ label, placeholder, products, 
   </div>;
 }
 
+function subscribeToLookupUrl(onChange: () => void) {
+  window.addEventListener("popstate", onChange);
+  return () => window.removeEventListener("popstate", onChange);
+}
+
 export default function TradeinLookup() {
   const { data, gradeGuide, status, loading, error, refreshReason, retry } = useTradeinPage();
-  const [old, setOld] = useState<OldTradeinProduct | null>(null);
-  const [next, setNext] = useState<NewTradeinProduct | null>(null);
+  const search = useSyncExternalStore(subscribeToLookupUrl, () => window.location.search, () => "");
+  const params = new URLSearchParams(search);
+  const [oldSelection, setOld] = useState<OldTradeinProduct | null>();
+  const [newSelection, setNext] = useState<NewTradeinProduct | null>();
+  const old = oldSelection === undefined ? data?.oldProducts.find(product => product.id === params.get("model")) ?? null : oldSelection;
+  const next = newSelection === undefined ? data?.newProducts.find(product => product.id === params.get("doi-len")) ?? null : newSelection;
+  useEffect(() => {
+    if (old && !status?.locked && !refreshReason) rememberTradeinLookup(old, next?.id);
+  }, [old, next, status?.locked, refreshReason]);
   const updatedAt = data ? new Date(data.syncedAt).toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh", hour12: false }) : "";
   return <><main data-portal-page className={styles.page} inert={Boolean(refreshReason)}>
     <header data-page-header className={`${styles.topbar} ui-topbar`}><Link className={styles.brand} href="/" aria-label="Viễn Thông Di Động — Trang chủ">
@@ -97,7 +110,7 @@ export default function TradeinLookup() {
       {data ? <div className={styles.steps} aria-busy={loading}>
         <section className={styles.step} aria-labelledby="old-heading"><div className={styles.stepHeading}><span className={styles.stepNumber}>01</span><div><p>MÁY ĐANG SỬ DỤNG</p><h2 id="old-heading">Tra giá máy cũ</h2></div><TradeinGradeInfo descriptions={gradeGuide} /></div>
           <ProductSearch key={`old-${data.version}`} label="Tìm máy cũ" placeholder="Nhập tên máy, hãng hoặc dung lượng…" products={data.oldProducts} selected={old} disabled={loading}
-            onSelect={setOld} onClear={() => { setOld(null); setNext(null); }} />
+            onSelect={product => { setOld(product); setNext(null); }} onClear={() => { setOld(null); setNext(null); }} />
           {old ? <div aria-live="polite"><div className={styles.resultsHeading}><h3>Giá thu theo tình trạng máy</h3><span>Đơn vị: đ</span></div>
             <div className={styles.priceGrid}>{TRADEIN_GRADES.map(grade => <article className={styles.priceCard} key={grade} aria-label={`Giá thu Loại ${grade}`}>
               <TradeinGradeInfo grade={grade} descriptions={gradeGuide} /><strong><RangeValue range={old.ranges[grade]} /></strong>

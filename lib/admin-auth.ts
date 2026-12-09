@@ -7,8 +7,10 @@ import { shouldForceStaffPasswordChange, shouldForceStaffSetup } from "@/lib/sta
 import { effectiveAdminAccessTokens } from "@/lib/admin-navigation";
 
 export type AdminPermission = "admin" | "mod";
-export type AdminModuleKey = "tcdm" | "quy-trinh-thu-cu" | "may-moi" | "may-cu" | "demo" | "tools" | "people" | "imei";
+export type AdminModuleKey = "tcdm" | "quy-trinh-thu-cu" | "may-moi" | "may-cu" | "demo" | "tools" | "people" | "imei" | "pmh";
 export type AdminActionKey =
+  | "pmh-review"
+  | "pmh-manage"
   | "imei-create"
   | "imei-cancel-own"
   | "imei-report"
@@ -32,8 +34,10 @@ export const ADMIN_NAME_COOKIE = "vtdd_admin_name";
 export const ADMIN_PERMISSION_COOKIE = "vtdd_admin_permission";
 export const ADMIN_MODULES_COOKIE = "vtdd_admin_modules";
 
-const MODULES: AdminModuleKey[] = ["tcdm", "quy-trinh-thu-cu", "may-moi", "may-cu", "demo", "people", "imei"];
+const MODULES: AdminModuleKey[] = ["tcdm", "quy-trinh-thu-cu", "may-moi", "may-cu", "demo", "people", "imei", "pmh"];
 const ACTIONS: AdminActionKey[] = [
+  "pmh-review",
+  "pmh-manage",
   "imei-create",
   "imei-cancel-own",
   "imei-manage-all",
@@ -252,7 +256,7 @@ export async function requireAdminApi(
     return {
       admin,
       response: NextResponse.json(
-        { success: false, code: "STAFF_SETUP_REQUIRED", redirectTo: "/admin/setup", message: "Vui lòng hoàn tất cập nhật thông tin bảo mật trước khi sử dụng quản trị." },
+        { success: false, code: "STAFF_SETUP_REQUIRED", redirectTo: "/admin/setup", message: "Xin hoàn tất cập nhật thông tin bảo mật trước khi sử dụng quản trị." },
         { status: 403 }
       ),
     };

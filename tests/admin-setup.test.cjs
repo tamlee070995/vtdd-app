@@ -61,15 +61,17 @@ for (const permission of ['mod', 'admin']) {
 
   test(`${permission}: reset login directs to setup, incomplete updates fail, valid setup restores access`, async () => {
     const ctx = setup(permission);
-    Object.assign(ctx.staff, { password: ctx.security.hashPassword('123123'), gmail: '', securityQuestion: '', securityAnswer: '', needSetup: '1' });
-    const login = await ctx.load('app/api/auth/admin-login/route.ts').POST(ctx.request('/api/auth/admin-login', { maNV: ctx.staff.maNV, password: '123123' }));
+    const password = permission === 'mod' ? 'EarlierReset!2026' : '123123';
+    const temporary = { password, passwordHash: ctx.security.hashPassword(password) + (permission === 'mod' ? ':temporary' : '') };
+    Object.assign(ctx.staff, { password: temporary.passwordHash, gmail: '', securityQuestion: '', securityAnswer: '', needSetup: '1' });
+    const login = await ctx.load('app/api/auth/admin-login/route.ts').POST(ctx.request('/api/auth/admin-login', { maNV: ctx.staff.maNV, password: temporary.password }));
     assert.equal(login.status, 200);
     const loginBody = await login.json();
     assert.equal(loginBody.redirectTo, '/admin/setup');
     assert.equal(loginBody.forceSetup, true);
     assert.equal((await ctx.auth.getCurrentAdmin()).mustChangePassword, true);
     const update = ctx.load('app/api/staff/update-security/route.ts').POST;
-    const fields = { currentPassword: '123123', gmail: 'new@gmail.com', question: 'New question', answer: 'New answer' };
+    const fields = { currentPassword: temporary.password, gmail: 'new@gmail.com', question: 'New question', answer: 'New answer' };
     assert.equal((await update(ctx.request('/api/staff/update-security', fields))).status, 400);
     assert.equal(ctx.writes(), 0);
     const passwords = { newPassword: 'New!2026', confirmPassword: 'New!2026' };
@@ -80,7 +82,7 @@ for (const permission of ['mod', 'admin']) {
     assert.equal(saved.status, 200);
     assert.equal(ctx.staff.needSetup, '0');
     assert.ok(ctx.security.verifyPassword('New!2026', ctx.staff.password));
-    assert.equal(ctx.security.verifyPassword('123123', ctx.staff.password), false);
+    assert.equal(ctx.security.verifyPassword(temporary.password, ctx.staff.password), false);
     assert.equal((await ctx.auth.getCurrentAdmin()).forceSetup, false);
     assert.equal((await ctx.auth.requireAdminApi()).response, null);
     assert.ok(await ctx.auth.requireAdminPage());

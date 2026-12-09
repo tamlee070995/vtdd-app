@@ -11,7 +11,7 @@ export const runtime = "nodejs";
 export const maxDuration = 60;
 
 function failure(error: unknown) {
-  return NextResponse.json({ success: false, message: error instanceof TradeinDataError ? error.message : "Không kết nối được nguồn giá. Bản giá đã đồng bộ được giữ nguyên; vui lòng thử lại." },
+  return NextResponse.json({ success: false, message: error instanceof TradeinDataError ? error.message : "Không kết nối được nguồn giá. Bản giá đã đồng bộ được giữ nguyên; xin thử lại." },
     { status: error instanceof TradeinDataError ? error.status : 503 });
 }
 export async function GET(req: NextRequest) {
@@ -54,7 +54,7 @@ export async function POST(req: NextRequest) {
   }
   if (!adminHasAction(admin, "reload-data", "tcdm")) return NextResponse.json({ success: false, message: "Không có quyền đồng bộ giá." }, { status: 403 });
   if ((input.action && input.action !== "SYNC") || typeof input.version !== "string" || input.version.length > 80) {
-    return NextResponse.json({ success: false, message: "Vui lòng tải lại trạng thái bảng giá." }, { status: 400 });
+    return NextResponse.json({ success: false, message: "Xin tải lại trạng thái bảng giá." }, { status: 400 });
   }
   try {
     const snapshot = await syncTradeinSource(input.version, admin!.name || admin!.maNV);

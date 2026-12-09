@@ -1,6 +1,9 @@
 import { mkdir, readFile, readdir, rename, stat, unlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { snapshotPmh } from "@/lib/pmh-recovery";
+import { pmhDatabase } from "@/lib/pmh-database";
+import { encryptPmhPayload } from "@/lib/pmh-crypto";
 import { exportSyncTarget } from "@/lib/data-sync-store";
 
 const VN_OFFSET_MS = 7 * 60 * 60 * 1000;
@@ -289,7 +292,7 @@ export async function createAutoBackup(trigger: "schedule" | "manual" = "manual"
 
   runtime.running = (async () => {
     const exported = await exportSyncTarget("backup");
-    const body = exported.body;
+    const body = process.env.PMH_DATABASE_PATH ? JSON.stringify({...JSON.parse(exported.body),pmhNative:{schema:1,encrypted:encryptPmhPayload(JSON.stringify(snapshotPmh(pmhDatabase())))}}) : exported.body;
     const createdAt = new Date();
     const archiveDate = scheduledFor || createdAt;
     const dailyFileName = archiveBackupFileName(archiveDate, trigger);
@@ -335,7 +338,7 @@ function scheduleNextBackup() {
     try {
       await createAutoBackup("schedule");
     } catch (err: any) {
-      runtime.lastError = err?.message || "Không tạo được file backup tự động.";
+      runtime.lastError = err?.message || "Không tạo được bản sao lưu tự động.";
       console.error("AUTO_BACKUP_ERROR:", err?.message || err);
     } finally {
       scheduleNextBackup();
@@ -423,11 +426,11 @@ function normalizeBackupFileName(fileName?: string | null) {
   const cleanName = path.basename(requested);
 
   if (cleanName !== requested) {
-    throw new Error("Tên file backup không hợp lệ.");
+    throw new Error("Tên bản sao lưu không hợp lệ.");
   }
 
   if (cleanName !== BACKUP_FILE_NAME && !isBackupArchiveFileName(cleanName)) {
-    throw new Error("Tên file backup không hợp lệ.");
+    throw new Error("Tên bản sao lưu không hợp lệ.");
   }
 
   return cleanName;
@@ -440,7 +443,7 @@ export async function getAutoBackupDownload(fileName?: string | null) {
   const relativePath = path.relative(backupDir, filePath);
 
   if (relativePath.startsWith("..") || path.isAbsolute(relativePath)) {
-    throw new Error("Tên file backup không hợp lệ.");
+    throw new Error("Tên bản sao lưu không hợp lệ.");
   }
 
   try {
@@ -456,7 +459,7 @@ export async function getAutoBackupDownload(fileName?: string | null) {
     };
   } catch (err: any) {
     if (err?.code === "ENOENT") {
-      throw new Error("Chưa có file backup này để tải xuống.");
+      throw new Error("Chưa có bản sao lưu này để tải xuống.");
     }
 
     throw err;

@@ -4,7 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import { usePathname, useRouter } from "next/navigation";
 import styles from "./NavigationFeedback.module.css";
 
-const NavigationContext = createContext({ loading: false });
+const NavigationContext = createContext({ loading: false, cancelPending: () => {} });
 export const useAppNavigation = () => useContext(NavigationContext);
 
 export default function AppNavigationFeedback({ children }: { children: ReactNode }) {
@@ -49,7 +49,7 @@ export default function AppNavigationFeedback({ children }: { children: ReactNod
   }
 
   const current = pending?.from === pathname ? pending : null;
-  return <NavigationContext.Provider value={{ loading: Boolean(current?.skeleton) }}>
+  return <NavigationContext.Provider value={{ loading: Boolean(current?.skeleton), cancelPending: clear }}>
     <div onClickCapture={handleClick}>
       {current && <div className={styles.progress} role="status" aria-label="Đang mở trang"><span /></div>}
       {children}

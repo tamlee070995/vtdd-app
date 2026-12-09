@@ -101,7 +101,7 @@ export async function sendTelegramMessage(config: TelegramConfig, text: string) 
   const data = await res.json().catch(() => null);
 
   if (!res.ok || !data?.ok) {
-    throw new Error(data?.description || `Telegram gửi lỗi: ${res.status}`);
+    throw new Error(data?.description || `Telegram gởi lỗi: ${res.status}`);
   }
 
   return { skipped: false, messageId: data.result?.message_id };

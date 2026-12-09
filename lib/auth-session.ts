@@ -1,6 +1,6 @@
 import crypto from "crypto";
 
-export type SessionKind = "admin" | "staff";
+export type SessionKind = "admin" | "staff" | "pmh";
 
 export type SignedSessionPayload<T extends Record<string, unknown> = Record<string, unknown>> = {
   kind: SessionKind;

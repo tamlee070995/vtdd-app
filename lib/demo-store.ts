@@ -54,10 +54,10 @@ export async function writeDemoBrand(payload: Record<string, unknown>, actor: st
       if (records[key]) {
         const old = JSON.parse(records[key]) as DemoBrand;
         const changed = await updateRows("system_settings", { key: `eq.${key}`, value: `like.*"revision":"${old.revision}"*` }, row);
-        if (changed.length !== 1) throw new DemoContentError("Nội dung vừa thay đổi ở phiên khác. Vui lòng tải lại.", 409);
+        if (changed.length !== 1) throw new DemoContentError("Nội dung vừa thay đổi ở phiên khác. Xin tải lại.", 409);
       } else {
         try { await insertRows("system_settings", [row]); }
-        catch (error) { if (/23505|duplicate/i.test(String(error))) throw new DemoContentError("Hãng vừa được cập nhật ở phiên khác. Vui lòng tải lại.", 409); throw error; }
+        catch (error) { if (/23505|duplicate/i.test(String(error))) throw new DemoContentError("Hãng vừa được cập nhật ở phiên khác. Xin tải lại.", 409); throw error; }
       }
     } else await updateSystemSettings({ [key]: value }, actor);
     return brand;

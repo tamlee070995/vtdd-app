@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { clearStaffSessionCookies } from "@/lib/staff-auth";
+import { clearAdminCookies } from "@/lib/admin-auth";
 
 export const dynamic = "force-dynamic";
 
@@ -31,6 +32,7 @@ export async function GET(req: NextRequest) {
   const res = NextResponse.redirect(url, { status: 303 });
 
   clearStaffSessionCookies(res);
+  clearAdminCookies(res);
 
   return res;
 }
@@ -48,6 +50,7 @@ export async function POST(req: NextRequest) {
   const res = NextResponse.redirect(url, { status: 303 });
 
   clearStaffSessionCookies(res);
+  clearAdminCookies(res);
 
   return res;
 }

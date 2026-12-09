@@ -1,10 +1,8 @@
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
-const fs = require('node:fs');
-const ts = require('typescript');
-const m = { exports: {} };
-new Function('require', 'module', 'exports', ts.transpileModule(fs.readFileSync(require('node:path').join(__dirname, '../lib/client-request.ts'), 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText)(require, m, m.exports);
-const { requestJson, clientErrorMessage } = m.exports;
+const load = require('../scripts/pmh-runtime-loader.cjs');
+const { requestJson, clientErrorMessage } = load('lib/client-request.ts');
+const { PMH_PATH, LEGACY_PMH_PATH } = load('lib/pmh-path.ts');
 test('network failures have a Vietnamese explanation and do not automatically repeat writes', async () => {
   const original = global.fetch; let calls = 0;
   global.fetch = async () => { calls++; throw new TypeError('Failed to fetch'); };
@@ -43,4 +41,24 @@ test('platform timeout and oversized response errors have actionable messages wi
     global.fetch=async()=>new Response('FUNCTION_RESPONSE_PAYLOAD_TOO_LARGE',{status:413});
     await assert.rejects(requestJson('/large'),/Dữ liệu trả về quá lớn/);
   }finally{global.fetch=original;}
+});
+
+test('required security setup returns PMH requests to the current trade-in URL', async () => {
+  const original = global.fetch;
+  const previousWindow = global.window;
+  const destinations = [];
+  global.window = { location: { assign: path => destinations.push(path) } };
+  try {
+    for (const redirectTo of [LEGACY_PMH_PATH, PMH_PATH, 'https://example.org']) {
+      global.fetch = async () => new Response(JSON.stringify({
+        success: false, code: 'STAFF_SETUP_REQUIRED', message: 'Xin cập nhật bảo mật.', redirectTo,
+      }), { status: 403 });
+      await assert.rejects(requestJson('/api/test'), /Xin cập nhật bảo mật/);
+    }
+    assert.deepEqual(destinations, [PMH_PATH, PMH_PATH, '/admin/setup']);
+  } finally {
+    global.fetch = original;
+    if (previousWindow === undefined) delete global.window;
+    else global.window = previousWindow;
+  }
 });

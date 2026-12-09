@@ -27,6 +27,7 @@ function setup() {
       if (conflict || records.some(row => data.some(old => old.ma_nv === row.ma_nv))) throw new Error('23505 duplicate key');
       data.push(...structuredClone(records)); return records;
     },
+    updateRows: async (_,filters,patch) => {const selected=data.filter(row=>matches(row,filters));selected.forEach(row=>Object.assign(row,patch));return selected;},
     deleteRows: async (_, filters) => {
       const selected = data.filter(row => matches(row, filters));
       deletedCalls.push(selected.map(row=>row.ma_nv));
@@ -131,6 +132,53 @@ test('staff API rejects anonymous, cross-site and Mod creation, checks current p
   assert.deepEqual((await removed.json()).result.deleted.sort(),['004','005']);assert.ok(ctx.data.some(row=>row.ma_nv==='001'));
 });
 
+test('staff security reset replaces the password and requires setup while keeping the account status and grants', async () => {
+  const ctx = setup();
+  const route = ctx.load('app/api/admin/staff/route.ts', true);
+  const security = ctx.load('lib/staff-security.ts');
+  const target = ctx.data.find(row => row.ma_nv === '003');
+  const oldPassword = 'BeforeReset!2026';
+  Object.assign(target, {
+    password_hash: security.hashPassword(oldPassword),
+    module_permissions: 'action:staff-security',
+    status: 'Standby',
+    gmail: 'staff@example.invalid',
+    security_question: 'Old question',
+    security_answer: 'Old answer',
+    reset_otp_hash: 'old-otp',
+    reset_otp_expires: '2026-12-01T08:00:00Z',
+    reset_otp_day: '2026-12-01',
+    reset_otp_count: '2',
+    need_setup: '0',
+  });
+
+  const protectedAdmin = ctx.data.find(row => row.ma_nv === '002');
+  const protectedBefore = { ...protectedAdmin };
+  ctx.setActor({ maNV: '003', permission: 'mod', modules: ['people'], actions: ['staff-security'] });
+  assert.equal((await route.POST(ctx.request({ action: 'RESET_SECURITY', maNV: '002' }))).status, 403);
+  assert.deepEqual(protectedAdmin, protectedBefore);
+
+  ctx.setActor({ maNV: '001', permission: 'admin', modules: [] });
+  const response = await route.POST(ctx.request({ action: 'RESET_SECURITY', maNV: '003' }));
+  assert.equal(response.status, 200);
+  const result = await response.json();
+  assert.equal(result.success, true);
+  assert.match(response.headers.get('cache-control'), /no-store/);
+  assert.ok(target.password_hash.startsWith('pwd:v1:'));
+  assert.equal(security.verifyPassword(oldPassword, target.password_hash), false);
+  assert.ok(security.verifyPassword(result.temporaryPassword, target.password_hash));
+  assert.equal(result.temporaryPassword, process.env.DEFAULT_STAFF_PASSWORD || '123123');
+  assert.ok(security.isDefaultPasswordStored(target.password_hash));
+  assert.equal(target.need_setup, '1');
+  assert.equal(target.reset_otp_count, '0');
+  for (const key of ['gmail', 'security_question', 'security_answer', 'reset_otp_hash', 'reset_otp_expires', 'reset_otp_day']) {
+    assert.equal(target[key], '');
+  }
+  assert.equal(target.permission, 'Moderator');
+  assert.equal(target.module_permissions, 'action:staff-security');
+  assert.equal(target.status, 'Standby');
+});
+
 test('employee list applies role/status/search before pagination and excludes private fields', async () => {
   const ctx=setup(), store=ctx.load('lib/staff-store.ts',true);
   const page=await store.getAdminStaffPage({role:'mod',status:'Active',q:'Mod',page:1,pageSize:50});
@@ -198,3 +246,5 @@ test('a changed later preview page fails before any deletion; old clients must r
   const response=await ctx.route.POST(ctx.request({action:'PREVIEW_DELETE_STAFF',roles:['user'],protocol:undefined}));
   assert.equal(response.status,409);assert.match((await response.json()).message,/tải lại trang/);
 });
+
+test('PMH grants survive persistence and revoking management does not silently retain it',async()=>{const ctx=setup(),store=ctx.load('lib/staff-store.ts',true);await store.updateStaffAdminAccess(4,{maNV:'003',permission:'mod',modules:'pmh,action:pmh-review,action:pmh-manage,action:unknown'});const row=ctx.data.find(r=>r.ma_nv==='003');assert.equal(row.module_permissions,'pmh,action:pmh-review,action:pmh-manage');await store.updateStaffAdminAccess(4,{maNV:'003',permission:'mod',modules:'pmh,action:pmh-review'});assert.equal(row.module_permissions,'pmh,action:pmh-review');});

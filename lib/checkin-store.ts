@@ -471,7 +471,7 @@ export async function importCheckinCustomers(csvText: string, options: { replace
   assertSupabase();
 
   const rows = parseCheckinCsv(csvText);
-  if (rows.length === 0) throw new Error("File CSV Check-in không có dòng hợp lệ.");
+  if (rows.length === 0) throw new Error("Tập tin CSV Check-in không có dòng hợp lệ.");
 
   try {
     let maxId = 0;

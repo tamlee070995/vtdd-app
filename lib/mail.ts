@@ -313,7 +313,7 @@ function buildEmailShell(params: {
                 <div style="height:1px;background:#e5e7eb;margin:24px 0 0;"></div>
 
                 <p style="margin:18px 0 0;font-family:Roboto,Arial,sans-serif;color:#94a3b8;font-size:12px;line-height:18px;font-weight:700;text-align:left;">
-                  ${escapeHtml(params.footerNote || "Email tự động từ hệ thống Viễn Thông Di Động. Vui lòng không trả lời email này.")}
+                  ${escapeHtml(params.footerNote || "Email tự động từ hệ thống Viễn Thông Di Động. Xin không trả lời email này.")}
                 </p>
               </td>
             </tr>
@@ -398,7 +398,7 @@ export async function sendResetOtpMail(params: {
       </table>
       ${buildWarningBox({
         title: "Không phải bạn yêu cầu?",
-        desc: "Nếu bạn không yêu cầu đặt lại mật khẩu, vui lòng bỏ qua email này và kiểm tra lại bảo mật tài khoản.",
+        desc: "Nếu bạn không yêu cầu đặt lại mật khẩu, xin bỏ qua email này và kiểm tra lại bảo mật tài khoản.",
       })}
     `,
   });
@@ -443,7 +443,7 @@ export async function sendRegisterEmailOtpMail(params: {
     statusLabel: "OTP 10 phút",
     eyebrow: "Staff Register",
     title: "Mã xác thực Gmail tạo tài khoản",
-    description: `Xin chào <b style="color:#ffffff;">${escapeHtml(staffName)}</b>, mã OTP này dùng để xác thực Gmail trước khi gửi yêu cầu tạo tài khoản nhân viên.`,
+    description: `Xin chào <b style="color:#ffffff;">${escapeHtml(staffName)}</b>, mã OTP này dùng để xác thực Gmail trước khi gởi yêu cầu tạo tài khoản nhân viên.`,
     body: `
       <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" class="vtdd-card" style="border-radius:24px;background:#fffbea;border:1px solid #fde68a;overflow:hidden;">
         <tr>
@@ -468,7 +468,7 @@ export async function sendRegisterEmailOtpMail(params: {
       </table>
       ${buildWarningBox({
         title: "Không phải bạn yêu cầu?",
-        desc: "Nếu bạn không tạo tài khoản trên hệ thống VTDD, vui lòng bỏ qua email này.",
+        desc: "Nếu bạn không tạo tài khoản trên hệ thống VTDD, xin bỏ qua email này.",
       })}
     `,
   });
@@ -619,7 +619,7 @@ export async function sendNewStaffAccountMail(params: {
     statusLabel: "Chờ duyệt",
     eyebrow: "New Staff Account",
     title: "Có tài khoản mới chờ duyệt",
-    description: `Một nhân viên vừa tạo tài khoản trên hệ thống TCDM. Vui lòng kiểm tra thông tin và chuyển trạng thái <b style="color:#ffffff;">Active</b> nếu hợp lệ.`,
+    description: `Một nhân viên vừa tạo tài khoản trên hệ thống TCDM. Xin kiểm tra thông tin và chuyển trạng thái <b style="color:#ffffff;">Active</b> nếu hợp lệ.`,
     body: `
       <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" class="vtdd-card" style="border-radius:22px;border:1px solid #e5e7eb;background:#ffffff;overflow:hidden;">
         ${buildInfoRows([
@@ -745,7 +745,7 @@ export async function sendStaffDeletedMail(params: {
   const title = String(params.title || "").trim() || "Thông báo tài khoản đã bị xóa";
   const message =
     String(params.message || "").trim() ||
-    "Tài khoản của bạn đã được Admin xóa khỏi hệ thống. Nếu cần hỗ trợ, vui lòng liên hệ quản trị viên.";
+    "Tài khoản của bạn đã được Admin xóa khỏi hệ thống. Nếu cần hỗ trợ, xin liên hệ quản trị viên.";
   const htmlMessage = escapeHtml(message).replace(/\n/g, "<br>");
 
   const text = [
@@ -785,7 +785,7 @@ export async function sendStaffDeletedMail(params: {
 
       ${buildWarningBox({
         title: "Cần hỗ trợ thêm?",
-        desc: "Vui lòng liên hệ Admin hoặc quản lý trực tiếp để được kiểm tra lại thông tin tài khoản.",
+        desc: "Xin liên hệ Admin hoặc quản lý trực tiếp để được kiểm tra lại thông tin tài khoản.",
       })}
     `,
   });
@@ -831,7 +831,7 @@ export async function sendAdminLoginFailedAlertMail(params: {
     statusLabel: "Security Alert",
     eyebrow: "Admin Login Warning",
     title: "Có dấu hiệu đăng nhập Admin sai nhiều lần",
-    description: `Hệ thống ghi nhận mã nhân viên <b style="color:#ffd400;">${escapeHtml(attemptedMaNV)}</b> đăng nhập Admin thất bại từ <b style="color:#ffd400;">${escapeHtml(params.failCount)}</b> lần trở lên. Vui lòng kiểm tra và cân nhắc chặn IP nếu có dấu hiệu spam.`,
+    description: `Hệ thống ghi nhận mã nhân viên <b style="color:#ffd400;">${escapeHtml(attemptedMaNV)}</b> đăng nhập Admin thất bại từ <b style="color:#ffd400;">${escapeHtml(params.failCount)}</b> lần trở lên. Xin kiểm tra và cân nhắc chặn IP nếu có dấu hiệu spam.`,
     body: `
       <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" class="vtdd-card" style="border-radius:22px;border:1px solid #fee2e2;background:#fff7f7;overflow:hidden;">
         ${buildInfoRows([

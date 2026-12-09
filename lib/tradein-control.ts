@@ -6,12 +6,12 @@ export type TradeinStatus = { locked: boolean; message: string; priceUpdatedAt: 
 export type TradeinRefreshReason = "prices" | "reopened";
 export const TRADEIN_POLL_MS = 30_000;
 export const TRADEIN_RELOAD_SECONDS = 7;
-export const DEFAULT_TRADEIN_MESSAGE = "Bảng giá đang được cập nhật. Vui lòng quay lại sau ít phút.";
+export const DEFAULT_TRADEIN_MESSAGE = "Bảng giá đang được cập nhật. Xin quay lại sau ít phút.";
 export function defaultTradeinAccess(): TradeinAccess {
   return { revision: "initial", locked: false, message: DEFAULT_TRADEIN_MESSAGE };
 }
 export function normalizeTradeinAccess(payload: Record<string, unknown>, revision: string): TradeinAccess {
-  if (typeof payload.locked !== "boolean" || typeof payload.message !== "string") throw new TradeinDataError("Vui lòng chọn trạng thái và nhập thông báo hợp lệ.");
+  if (typeof payload.locked !== "boolean" || typeof payload.message !== "string") throw new TradeinDataError("Xin chọn trạng thái và nhập thông báo hợp lệ.");
   const message = payload.message.trim();
   if (!message || message.length > 300) throw new TradeinDataError("Thông báo tạm khóa cần từ 1 đến 300 ký tự.");
   return { revision, locked: payload.locked, message };

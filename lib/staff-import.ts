@@ -108,7 +108,7 @@ export function buildStandbyImportPreview(text: string, fileName: string): Stand
   const errors: string[] = [];
 
   if (rows.length === 0) {
-    return { fileName, rawRows: 0, codes: [], duplicates: [], errors: ["File CSV không có dữ liệu."] };
+    return { fileName, rawRows: 0, codes: [], duplicates: [], errors: ["Tập tin CSV không có dữ liệu."] };
   }
 
   const headerAliases = new Set([
