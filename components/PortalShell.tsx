@@ -87,6 +87,7 @@ export default function PortalShell({ children }: { children: ReactNode }) {
       <header className={styles.brandRow} data-ui-header>
         <Link className={styles.brand} href="/" aria-label={copy.homeLabel}><Image src="/brand/vtdd-logo-header-v3.webp" width={52} height={52} alt="" unoptimized priority /><span><strong><span>Viễn Thông</span> <span>Di Động</span></strong></span></Link>
         <div className={styles.accountSlot} ref={setAccountSlot} />
+        <Link className={styles.mobileAdminLink} href="/admin" aria-label={copy.adminAccount} title={copy.admin}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="8" r="3.5" /><path d="M5 21v-2a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v2" /></svg></Link>
       </header>
       <nav className={styles.navigation} data-ui-bottom-nav aria-label={copy.navigation}>
         <div className={styles.navHeading}>{copy.navigation}</div>

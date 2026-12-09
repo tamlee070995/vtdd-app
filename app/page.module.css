@@ -66,6 +66,7 @@
 .searchList small, .searchResults p { color: var(--portal-muted); font-size: 12px; }
 .searchResults p { margin: 0; padding: 10px; }
 .accountSlot { display: none; }
+.mobileAdminLink { display: none; }
 .account { position: relative; }
 .accountPanel { left: auto; min-width: 190px; max-width: 250px; padding: 8px; overflow-wrap: anywhere; }
 .accountPanel strong { display: block; padding: 6px 8px; }
@@ -103,7 +104,7 @@
 .toolItem[data-opening="true"] .arrow svg { visibility: hidden; }
 .toolItem[data-opening="true"] .arrow::after { content: ""; position: absolute; width: 18px; height: 18px; border: 2px solid #d8c9a2; border-top-color: #80520c; border-radius: 50%; animation: opening .8s linear infinite; }
 .adminButton[data-opening="true"], .mobileAdmin[data-opening="true"] { color: #ffda26; }
-.page :is(.tab, .toolItem, .adminButton, .mobileAdmin, .brand, .recent a, .search button, .accountPanel a, .accountPanel button):focus-visible,
+.page :is(.tab, .toolItem, .adminButton, .mobileAdmin, .mobileAdminLink, .brand, .recent a, .search button, .accountPanel a, .accountPanel button):focus-visible,
 .page .search:has(input:focus-visible) { outline: 2px solid var(--ui-field-focus); outline-offset: 2px; }
 .toolGrid[data-single="true"] { grid-template-columns: 1fr; }
 .toolGrid[data-single="true"] > .toolItem, .toolGrid[data-single="true"] > .toolItemDisabled { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 24px; align-items: center; min-height: 178px; }
@@ -166,6 +167,8 @@
   .brand strong span { display: inline; }
   .brand small { display: none; }
   .accountSlot { display: block; }
+  .accountSlot:empty { display: none; }
+  .accountSlot:empty + .mobileAdminLink { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border: 1px solid #ffffff30; border-radius: 50%; color: #e8edf4; }
   .mobileAdmin { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; border: 1px solid #ffffff30; border-radius: 50%; background: transparent; color: #e8edf4; cursor: pointer; }
   .navHeading, .sidebarFooter, .desktopLabel, .desktopDescription, .quickGuide, .actionLabel { display: none; }
   .mobileLabel, .mobileDescription { display: block; }
