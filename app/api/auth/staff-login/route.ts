@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
+import { clearAdminCookies } from "@/lib/admin-auth";
+import { isSameOriginRequest } from "@/lib/request-origin";
 import {
   decryptText,
   normalizeCode,
@@ -125,6 +127,9 @@ function isCheckinNextPath(nextPath: string) {
 }
 
 export async function POST(req: NextRequest) {
+  if (!isSameOriginRequest(req) || req.headers.get("sec-fetch-site") === "cross-site") {
+    return NextResponse.json({success:false,message:"Yêu cầu đăng nhập không hợp lệ."},{status:403});
+  }
   let nextPath = getSafeNextPath(req);
   let wantsJson = false;
 
@@ -137,7 +142,7 @@ export async function POST(req: NextRequest) {
     const password = payload.password;
 
     if (!maNV || !password) {
-      return redirectLogin(req, "Vui lòng nhập Mã nhân viên và Mật khẩu.", nextPath, wantsJson);
+      return redirectLogin(req, "Xin nhập Mã nhân viên và Mật khẩu.", nextPath, wantsJson);
     }
 
     const staff = await findStaffByMaNV(maNV);
@@ -145,7 +150,7 @@ export async function POST(req: NextRequest) {
     if (!staff) {
       return redirectLogin(
         req,
-        "Tài khoản chưa tồn tại trên hệ thống. Vui lòng kiểm tra lại mã nhân viên hoặc tạo tài khoản mới và liên hệ admin duyệt để sử dụng.",
+        "Chưa có tài khoản cho mã nhân viên này. Xin kiểm tra lại mã hoặc liên lạc Quản trị để được cấp tài khoản.",
         nextPath,
         wantsJson,
         404
@@ -155,7 +160,7 @@ export async function POST(req: NextRequest) {
     if (String(staff.status || "").toLowerCase() === "standby") {
       return redirectLogin(
         req,
-        "Tài khoản chưa được duyệt sử dụng, vui lòng liên hệ Admin.",
+        "Tài khoản đang tạm ngưng. Xin liên lạc Quản trị.",
         nextPath,
         wantsJson,
         403
@@ -163,26 +168,19 @@ export async function POST(req: NextRequest) {
     }
 
     if (!verifyPassword(password, staff.password)) {
-      return redirectLogin(req, "Mật khẩu không đúng. Vui lòng kiểm tra lại.", nextPath, wantsJson, 401);
+      return redirectLogin(req, "Mật khẩu không đúng. Xin kiểm tra lại.", nextPath, wantsJson, 401);
     }
 
-    if (!isCheckinNextPath(nextPath)) {
-      const settings = await getSystemSettings();
-      const userFirewall = checkFirewallUserAccess(
-        settings,
-        staff.maNV,
-        getClientIpFromHeaders(req.headers)
-      );
-
-      if (!userFirewall.allowed) {
-        return redirectLogin(req, userFirewall.reason, nextPath, wantsJson, 403);
-      }
+    const settings = await getSystemSettings();
+    const userFirewall = checkFirewallUserAccess(settings, staff.maNV, getClientIpFromHeaders(req.headers));
+    if (!userFirewall.allowed) {
+      return redirectLogin(req, userFirewall.reason, nextPath, wantsJson, 403);
     }
 
     if (!staff.maST) {
       return redirectLogin(
         req,
-        "Tài khoản chưa có Mã siêu thị, vui lòng liên hệ Admin.",
+        "Tài khoản chưa có Mã siêu thị, xin liên hệ Admin.",
         nextPath,
         wantsJson,
         403
@@ -224,6 +222,7 @@ export async function POST(req: NextRequest) {
           },
         });
 
+    clearAdminCookies(res);
     setStaffSessionCookies(res, {
       maNV: staff.maNV,
       maST: staff.maST,
@@ -239,7 +238,7 @@ export async function POST(req: NextRequest) {
     console.error("STAFF_LOGIN_ERROR:", err?.message || err);
     return redirectLogin(
       req,
-      "Lỗi hệ thống đăng nhập. Vui lòng thử lại sau.",
+      "Lỗi hệ thống đăng nhập. Xin thử lại sau.",
       nextPath,
       wantsJson,
       500

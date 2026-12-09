@@ -7,14 +7,18 @@ import { sanitizeHtml } from "@/lib/html-sanitize";
 import PasswordInput from "@/components/PasswordInput";
 import DemoAdminTool from "@/components/DemoAdminTool";
 import TradeinAdminTool from "@/components/TradeinAdminTool";
-import AdminSectionIcon from "@/components/AdminSectionIcon";
+import AdminWorkspace from "@/components/AdminWorkspace";
+import { useSearchParams } from "next/navigation";
+import CheckinDesk from "@/components/CheckinDesk";
 import UiNotice from "@/components/UiNotice";
 import UiFeedbackDialog from "@/components/UiFeedbackDialog";
 import StaffDirectoryPanel from "@/components/StaffDirectoryPanel";
+import TradeinFeeAdmin from "@/components/TradeinFeeAdmin";
 import permissionStyles from "./PermissionDrawer.module.css";
 import ImeiAdminTool from "@/components/ImeiAdminTool";
+import PmhWorkspace from "@/components/PmhWorkspace";
 import { clientErrorMessage, requestJson } from "@/lib/client-request";
-import { ADMIN_SECTIONS, effectiveAdminAccessTokens, removeAdminActionToken, visibleAdminScreens, type AdminScreen } from "@/lib/admin-navigation";
+import { adminHref, adminLocation, effectiveAdminAccessTokens, removeAdminActionToken, visibleAdminScreens, type AdminScreen } from "@/lib/admin-navigation";
 
 type AdminStaff = {
   rowNumber: number;
@@ -48,6 +52,8 @@ type StaffMeta = {
 
 type AdminRole = "admin" | "mod";
 type AdminActionKey =
+  | "pmh-review"
+  | "pmh-manage"
   | "imei-create"
   | "imei-cancel-own"
   | "imei-report"
@@ -60,16 +66,18 @@ type AdminActionKey =
   | "reload-data";
 
 type AdminConsoleProps = {
-  initialSettings: Record<string, string>;
   adminRole?: AdminRole;
   adminName?: string;
   adminCode?: string;
   adminModules?: string;
   adminActions?: string;
   adminHasExplicitActions?: boolean;
+  checkinOnWeb?: boolean;
+  feeOnWeb?: boolean;
 };
 
 type TabKey = "staff" | "permission";
+type StaffView = "directory" | "fee-accounts" | "fee-access";
 
 type ToastState = {
   type: "success" | "error";
@@ -91,7 +99,7 @@ const EMPTY_SUMMARY: StaffSummary = {
 
 const DEFAULT_DELETE_STAFF_MAIL_TITLE = "Thông báo tài khoản đã bị xóa";
 const DEFAULT_DELETE_STAFF_MAIL_MESSAGE =
-  "Tài khoản của bạn đã được Admin xóa khỏi hệ thống. Nếu cần hỗ trợ, vui lòng liên hệ quản trị viên.";
+  "Tài khoản của bạn đã được Admin xóa khỏi hệ thống. Nếu cần hỗ trợ, xin liên hệ quản trị viên.";
 
 const EMPTY_STANDBY_IMPORT_PREVIEW: StandbyImportPreview = {
   fileName: "",
@@ -101,21 +109,24 @@ const EMPTY_STANDBY_IMPORT_PREVIEW: StandbyImportPreview = {
   errors: [],
 };
 
-const TAB_ITEMS: Array<{
+const PEOPLE_TAB_ITEMS: Array<{
   key: TabKey;
   label: string;
   desc: string;
   icon: string;
 }> = [
-  { key: "staff", label: "Nhân viên", desc: "Duyệt & reset", icon: "02" },
-  { key: "permission", label: "Phân quyền", desc: "Admin / Mod", icon: "03" },
+  { key: "staff", label: "Nhân viên", desc: "Tài khoản & quyền sử dụng", icon: "01" },
+  { key: "permission", label: "Phân quyền", desc: "Admin / Mod", icon: "02" },
 ];
 
-const PEOPLE_TAB_ITEMS = TAB_ITEMS.filter((item) =>
-  ["staff", "permission"].includes(item.key)
-).map((item, index) => ({ ...item, icon: String(index + 1).padStart(2, "0") }));
+const STAFF_VIEWS: ReadonlyArray<{ key: StaffView; label: string }> = [
+  { key: "directory", label: "Danh sách nhân viên" },
+  { key: "fee-accounts", label: "Tài khoản lệch phí" },
+  { key: "fee-access", label: "Quyền lệch phí" },
+];
 
 const ADMIN_MODULE_OPTIONS = [
+  { key: "pmh", label: "Công cụ PMH" },
   { key: "tcdm", label: "1.1 Tra giá TCDM" },
   { key: "quy-trinh-thu-cu", label: "1.2 Quy trình TCDM" },
   { key: "may-moi", label: "2 Trang máy mới" },
@@ -131,7 +142,7 @@ const ADMIN_ACTION_PREFIX = "action:";
 const PERSONNEL_ACTION_OPTIONS: Array<{ key: AdminActionKey; label: string; desc: string }> = [
   { key: "staff-manage", label: "Quản lý nhân viên", desc: "Xem danh sách, Active và Standby tài khoản." },
   { key: "staff-delete", label: "Xóa nhân viên", desc: "Xóa tài khoản nhân viên khỏi hệ thống." },
-  { key: "staff-security", label: "Reset bảo mật", desc: "Reset OTP, mật khẩu và thiết lập bảo mật." },
+  { key: "staff-security", label: "Đặt lại mật khẩu & bảo mật", desc: "Đặt lại mật khẩu, OTP và thông tin bảo mật của nhân viên." },
 ];
 
 const TCDM_ACTION_OPTIONS: Array<{ key: AdminActionKey; label: string; desc: string }> = [
@@ -140,6 +151,8 @@ const TCDM_ACTION_OPTIONS: Array<{ key: AdminActionKey; label: string; desc: str
 ];
 
 const ADMIN_ACTION_OPTIONS: Array<{ key: AdminActionKey; label: string; desc: string }> = [
+  { key: "pmh-review", label: "Duyệt hồ sơ PMH", desc: "Tra hồ sơ, xét ảnh, duyệt cấp mã và yêu cầu bổ túc." },
+  { key: "pmh-manage", label: "Quản lý kho & cấu hình PMH", desc: "Nhập kho mã, duyệt hồ sơ và quản lý phần vận hành PMH." },
   ...PERSONNEL_ACTION_OPTIONS,
   ...TCDM_ACTION_OPTIONS,
   { key: "imei-create", label: "Tạo mã IMEI / SN", desc: "Cấp IMEI 15 số hoặc SN Apple theo hãng máy mới." },
@@ -152,8 +165,10 @@ const ADMIN_ACTION_OPTIONS: Array<{ key: AdminActionKey; label: string; desc: st
 const PERSONNEL_ACTION_KEYS = new Set(PERSONNEL_ACTION_OPTIONS.map((item) => item.key));
 const TCDM_ACTION_KEYS = new Set(TCDM_ACTION_OPTIONS.map((item) => item.key));
 const IMEI_ACTION_KEYS = new Set<AdminActionKey>(["imei-create", "imei-cancel-own", "imei-manage-all", "imei-report", "imei-brand-lock"]);
+const PMH_ACTION_KEYS = new Set<AdminActionKey>(["pmh-review", "pmh-manage"]);
 
 const PERMISSION_TREE = [
+  { title: "Công cụ PMH", desc: "Hồ sơ thu cũ, chiến giá và kho phiếu mua hàng.", module: "pmh", children: ADMIN_ACTION_OPTIONS.filter(item => PMH_ACTION_KEYS.has(item.key)) },
   {
     title: "Tạo IMEI / SN",
     desc: "Cấp mã, hủy mã và tra lại lịch sử.",
@@ -169,14 +184,14 @@ const PERMISSION_TREE = [
   },
   {
     title: "Quyền & Nhân sự",
-    desc: "Module 06 quản lý nhân viên, reset bảo mật và phân quyền.",
+    desc: "Module 06 quản lý nhân viên, đặt lại bảo mật và phân quyền.",
     module: "people",
     children: PERSONNEL_ACTION_OPTIONS,
   },
   {
     title: "Nội dung trang chủ",
     desc: "Các trang CMS gắn ngoài trang chủ.",
-    children: ADMIN_MODULE_OPTIONS.filter((item) => !["tcdm", "people", "imei"].includes(item.key)).map((item) => ({
+    children: ADMIN_MODULE_OPTIONS.filter((item) => !["tcdm", "people", "imei", "pmh"].includes(item.key)).map((item) => ({
       module: item.key,
       label: item.label,
       desc: "Cho phép mở và chỉnh nội dung module này.",
@@ -240,13 +255,19 @@ function summarizeAdminAccess(value: any) {
 }
 
 function PersonnelAdminConsole({
+  checkinOnWeb = false,
+  feeOnWeb = false,
   adminRole = "admin",
   adminModules = "",
   adminActions = "",
   adminHasExplicitActions = false,
   adminCode = "",
-}: Omit<AdminConsoleProps, "initialSettings">) {
+}: AdminConsoleProps) {
+  const requestedView = useSearchParams().get("view");
   const [tab, setTab] = useState<TabKey>("staff");
+  const [staffView, setStaffView] = useState<StaffView>(
+    requestedView === "fee-accounts" || requestedView === "fee-access" ? requestedView : "directory"
+  );
 
   const [busy, setBusy] = useState("");
   const [toast, setToast] = useState<ToastState>(null);
@@ -298,8 +319,9 @@ function PersonnelAdminConsole({
     return false;
   }
 
-  const tabItems = PEOPLE_TAB_ITEMS;
-  const visibleTabs = tabItems.filter((item) => {
+  const canManageFeeAccounts = feeOnWeb && isFullAdmin;
+  const currentStaffView = canManageFeeAccounts ? staffView : "directory";
+  const visibleTabs = PEOPLE_TAB_ITEMS.filter((item) => {
     if (isFullAdmin) return true;
 
     if (item.key === "permission") return false;
@@ -388,15 +410,19 @@ function PersonnelAdminConsole({
     const q = raw.toLowerCase();
     if (!q) return;
 
-    const routeMap: Array<{ match: RegExp; tab: TabKey; action?: () => void }> = [
-      { match: /(nhan|nhân|staff|nv|active|standby|otp|reset|delete|xoa|xóa|import)/i, tab: "staff" },
+    const routeMap: Array<{ match: RegExp; tab: TabKey; staffView?: StaffView }> = [
+      ...(canManageFeeAccounts ? [
+        { match: /quyền lệch phí|quyen lech phi/i, tab: "staff", staffView: "fee-access" },
+        { match: /tài khoản lệch phí|tai khoan lech phi/i, tab: "staff", staffView: "fee-accounts" },
+      ] as const : []),
+      { match: /(nhan|nhân|staff|nv|active|standby|otp|reset|mật khẩu|mat khau|bảo mật|bao mat|delete|xoa|xóa|import)/i, tab: "staff" },
       { match: /(quyen|quyền|permission|mod|admin)/i, tab: "permission" },
     ];
 
     const found = routeMap.find((item) => item.match.test(q));
     if (found && visibleTabs.some((item) => item.key === found.tab)) {
       setTab(found.tab);
-      found.action?.();
+      if (found.tab === "staff") setStaffView(found.staffView ?? "directory");
       showToast("success", `Đã mở nhanh mục phù hợp cho "${raw}".`);
       return;
     }
@@ -410,13 +436,13 @@ function PersonnelAdminConsole({
   }, [activeTabAllowed, firstVisibleTab]);
 
   useEffect(() => {
-    if (tab !== "staff" && tab !== "permission") return;
+    if (tab === "staff" && currentStaffView !== "directory") return;
     loadStaff(staffPage);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tab, staffStatusFilter, staffQuery, staffPage, staffRoleFilter]);
+  }, [tab, currentStaffView, staffStatusFilter, staffQuery, staffPage, staffRoleFilter]);
 
   async function runStaffAction(
-    action: "ACTIVE" | "STANDBY" | "RESET_SECURITY" | "RESET_OTP_COUNT" | "DELETE",
+    action: "ACTIVE" | "STANDBY" | "RESET_SECURITY" | "RESET_OTP_COUNT" | "DELETE" | "UPDATE_CHECKIN_ACCESS",
     maNV: string,
     extra?: Record<string, unknown>
   ) {
@@ -429,7 +455,10 @@ function PersonnelAdminConsole({
         ...(extra || {}),
       });
 
-      showToast("success", data.message || "Đã cập nhật.");
+      const message = data.message || "Đã cập nhật.";
+      showToast("success", action === "RESET_SECURITY" && typeof data.temporaryPassword === "string"
+        ? `Mật khẩu tạm mặc định của NV ${maNV}\n${data.temporaryPassword}\n\nNhân viên cần đổi mật khẩu ở lần đăng nhập kế tiếp.`
+        : message);
       setBusy("");
       await loadStaff(staffPage, { silent: true });
     } catch (err: any) {
@@ -476,12 +505,12 @@ function PersonnelAdminConsole({
     }
 
     if (roles.length === 0) {
-      showToast("error", "Vui lòng chọn ít nhất một cấp bậc áp dụng.");
+      showToast("error", "Xin chọn ít nhất một cấp bậc áp dụng.");
       return;
     }
 
     if (!bulkStandbyPassword.trim()) {
-      showToast("error", "Vui lòng nhập mật khẩu Admin để xác nhận thao tác Standby hàng loạt.");
+      showToast("error", "Xin nhập mật khẩu Admin để xác nhận thao tác Standby hàng loạt.");
       return;
     }
 
@@ -532,7 +561,7 @@ function PersonnelAdminConsole({
     link.click();
     link.remove();
     window.setTimeout(() => URL.revokeObjectURL(url), 800);
-    showToast("success", "Đã tải file mẫu Standby CSV.");
+    showToast("success", "Đã tải tập tin mẫu Standby CSV.");
   }
 
   async function handleStandbyImportFile(event: any) {
@@ -544,14 +573,14 @@ function PersonnelAdminConsole({
 
     try {
       setReadingImport(true); setImportFeedback(null);
-      if (file.size > 2_000_000) throw new Error("File vượt quá 2 MB.");
+      if (file.size > 2_000_000) throw new Error("Tập tin vượt quá 2 MB.");
       const bytes = new Uint8Array(await file.arrayBuffer());
       const encoding = bytes[0] === 255 && bytes[1] === 254 ? "utf-16le" : bytes[0] === 254 && bytes[1] === 255 ? "utf-16be" : "utf-8";
       const preview = buildStandbyImportPreview(new TextDecoder(encoding).decode(bytes), file.name);
       setStandbyImportPreview(preview);
       setImportFeedback({tone: preview.codes.length ? "info" : "error", text: `Đã đọc ${preview.rawRows} dòng, có ${preview.codes.length} mã hợp lệ. Tên nhân viên (nếu có) chỉ để tham khảo. Chưa thay đổi tài khoản.`});
     } catch (error) {
-      const text = error instanceof Error ? error.message : "Không đọc được file.";
+      const text = error instanceof Error ? error.message : "Không đọc được tập tin.";
       setImportFeedback({tone:"error",text});
       setStandbyImportPreview({
         ...EMPTY_STANDBY_IMPORT_PREVIEW,
@@ -563,12 +592,12 @@ function PersonnelAdminConsole({
 
   async function runStandbyImport() {
     if (!isFullAdmin) {
-      showToast("error", "Chỉ Admin mới được import file Standby nhân viên.");
+      showToast("error", "Chỉ Admin mới được import tập tin Standby nhân viên.");
       return;
     }
 
     if (standbyImportPreview.codes.length === 0) {
-      showToast("error", "File import chưa có mã nhân viên hợp lệ.");
+      showToast("error", "Tập tin vừa nhập chưa có mã nhân viên hợp lệ.");
       return;
     }
 
@@ -625,17 +654,20 @@ function PersonnelAdminConsole({
 
   return (
     <section className="adminx-console">
-      {staffLoadError && <UiNotice onRetry={() => void loadStaff()} busy={staffLoading}>{staffLoadError}</UiNotice>}
-      {staffLoading && <UiNotice tone="loading">Đang tải danh sách tài khoản…</UiNotice>}
-      {busy && <UiNotice tone="loading">Đang xử lý thay đổi. Vui lòng chờ kết quả…</UiNotice>}
+      {(tab === "permission" || currentStaffView === "directory") && <>
+        {staffLoadError && <UiNotice onRetry={() => void loadStaff()} busy={staffLoading}>{staffLoadError}</UiNotice>}
+        {staffLoading && <UiNotice tone="loading">Đang tải danh sách tài khoản…</UiNotice>}
+      </>}
+      {busy && <UiNotice tone="loading">Đang xử lý thay đổi. Xin chờ kết quả…</UiNotice>}
       <style suppressHydrationWarning>{ADMINX_STYLE}</style>
       <style suppressHydrationWarning>{ADMINX_PERSONNEL_STYLE}</style>
 
-      <nav className="adminx-tabs" aria-label="Admin navigation">
+      <nav className="adminx-tabs" aria-label="Nhân viên và phân quyền">
         {visibleTabs.map((item) => (
           <button
             key={item.key}
             className={tab === item.key ? "active" : ""}
+            aria-pressed={tab === item.key}
             onClick={() => setTab(item.key)}
             type="button"
           >
@@ -655,16 +687,28 @@ function PersonnelAdminConsole({
           onKeyDown={(e) => {
             if (e.key === "Enter") runCommandSearch();
           }}
-          placeholder="Tìm nhanh: mã nhân viên, Standby, reset bảo mật, phân quyền..."
+          placeholder="Tìm nhanh: mã nhân viên, Standby, đặt lại mật khẩu, phân quyền..."
         />
         <button type="button" onClick={runCommandSearch}>Tìm chức năng</button>
       </div>
 
-      {tab === "staff" && <StaffDirectoryPanel staff={staff} meta={staffMeta} loading={staffLoading} busy={Boolean(busy)} isAdmin={isFullAdmin} actorCode={adminCode}
+      {tab === "staff" && canManageFeeAccounts && (
+        <nav className="adminx-staff-views" aria-label="Các mục trong Nhân viên">
+          {STAFF_VIEWS.map(({key, label}) => (
+            <button key={key} type="button" aria-pressed={currentStaffView === key} onClick={() => setStaffView(key)}>{label}</button>
+          ))}
+        </nav>
+      )}
+
+      {tab === "staff" && currentStaffView === "directory" && <StaffDirectoryPanel staff={staff} meta={staffMeta} loading={staffLoading} busy={Boolean(busy)} isAdmin={isFullAdmin} actorCode={adminCode}
         canManage={canManageStaff} canDelete={canDeleteStaff} canReset={canResetStaffSecurity} canResetOtp={canResetStaffOtp}
+        onCheckinAccess={checkinOnWeb && isFullAdmin ? (code,enabled)=>void runStaffAction("UPDATE_CHECKIN_ACCESS",code,{enabled}) : undefined}
         search={staffSearchInput} onSearchChange={setStaffSearchInput} onSearch={applyStaffSearch} status={staffStatusFilter} onStatusChange={value=>{setStaffPage(1);setStaffStatusFilter(value as "ALL" | "Active" | "Standby");}}
         role={staffRoleFilter} onRoleChange={value=>{setStaffPage(1);setStaffRoleFilter(value);}} onPage={setStaffPage} onReload={()=>loadStaff(staffPage,{silent:true})}
         onAction={(action,code)=>void runStaffAction(action,code)} onDelete={openDeleteStaffDialog} onImportStandby={openStandbyImportDialog} onBulkStandby={()=>setBulkStandbyOpen(true)} />}
+      {tab === "staff" && currentStaffView !== "directory" &&
+        <TradeinFeeAdmin key={currentStaffView} central actor={{id:`portal-admin/${adminCode}`,name:adminCode,role:"admin"}}
+          tab={currentStaffView === "fee-accounts" ? "accounts" : "access"}/>}
 
       {tab === "permission" && (
         <section className="adminx-panel adminx-permission-page">
@@ -715,7 +759,7 @@ function PersonnelAdminConsole({
               <div className="adminx-empty-state">
                 <div className="adminx-spinner"></div>
                 <b>Đang tải danh sách</b>
-                <p>Vui lòng chờ trong giây lát.</p>
+                <p>Xin chờ trong giây lát.</p>
               </div>
             ) : staff.length === 0 ? (
               <div className="adminx-empty-state">
@@ -834,26 +878,26 @@ function PersonnelAdminConsole({
       {standbyImportOpen && (
         <div className="adminx-confirm-layer" role="dialog" aria-modal="true" aria-labelledby="standbyImportTitle">
           <div className="adminx-confirm-card adminx-standby-import-card">
-            <span>Import Standby CSV</span>
-            <h3 id="standbyImportTitle">Chuyển Standby theo file</h3>
+            <span>Chuyển sang Standby bằng CSV</span>
+            <h3 id="standbyImportTitle">Chuyển Standby theo tập tin</h3>
             <p>
-              Đây là chức năng chuyển tài khoản đã tồn tại sang Standby, không tạo tài khoản mới. Có thể dùng một cột mã hoặc hai cột mã + tên. Upload CSV/TSV có cột <b>Mã nhân viên</b>, <b>MANV</b> hoặc <b>NV</b>. Nếu file chỉ có một cột, hệ thống sẽ tự lấy cột đầu tiên làm mã nhân viên.
+              Đây là chức năng chuyển tài khoản đã tồn tại sang Standby, không tạo tài khoản mới. Có thể dùng một cột mã hoặc hai cột mã + tên. Upload CSV/TSV có cột <b>Mã nhân viên</b>, <b>MANV</b> hoặc <b>NV</b>. Nếu tập tin chỉ có một cột, hệ thống sẽ tự lấy cột đầu tiên làm mã nhân viên.
             </p>
 
             <section className="adminx-standby-import-drop">
-              <span>File CSV</span>
+              <span>Tập tin CSV</span>
               <input type="file" accept=".csv,.tsv,.txt,text/csv,text/tab-separated-values" disabled={readingImport || busy === "STANDBY_IMPORT"} onChange={handleStandbyImportFile} />
               <button type="button" className="adminx-standby-template-button" onClick={downloadStandbyImportTemplate}>
-                Tải file mẫu CSV
+                Tải tập tin mẫu CSV
               </button>
-              <small>Tài khoản quyền Admin trong file sẽ được bỏ qua để tránh khóa nhầm.</small>
+              <small>Tài khoản quyền Admin trong tập tin sẽ được bỏ qua để tránh khóa nhầm.</small>
             </section>
 
-            {readingImport && <UiNotice tone="loading">Đang đọc file…</UiNotice>}
+            {readingImport && <UiNotice tone="loading">Đang đọc tập tin…</UiNotice>}
             {importFeedback && <UiNotice tone={importFeedback.tone}>{importFeedback.text}</UiNotice>}
             <section className="adminx-standby-import-stats" aria-label="Xem trước import Standby">
               <div>
-                <span>File</span>
+                <span>Tập tin</span>
                 <b>{standbyImportPreview.fileName || "Chưa chọn"}</b>
               </div>
               <div>
@@ -865,7 +909,7 @@ function PersonnelAdminConsole({
                 <b>{formatNumber(standbyImportPreview.codes.length)}</b>
               </div>
               <div>
-                <span>Trùng trong file</span>
+                <span>Trùng trong tập tin</span>
                 <b>{formatNumber(standbyImportPreview.duplicates.length)}</b>
               </div>
             </section>
@@ -915,7 +959,7 @@ function PersonnelAdminConsole({
             <span>Xóa nhân viên</span>
             <h3 id="deleteStaffTitle">Xóa tài khoản NV {deleteStaffDialog.maNV}</h3>
             <p>
-              {deleteStaffDialog.staffName}. Thao tác này không thể hoàn tác. Có thể gửi mail để nhân viên biết lý do tài khoản bị xóa.
+              {deleteStaffDialog.staffName}. Thao tác này không thể phục hồi. Có thể gởi mail để nhân viên biết lý do tài khoản bị xóa.
             </p>
 
             <label className="adminx-delete-mail-toggle">
@@ -925,8 +969,8 @@ function PersonnelAdminConsole({
                 onChange={(e) => setDeleteStaffMailEnabled(e.target.checked)}
               />
               <span>
-                <b>Gửi mail thông báo cho tài khoản bị xóa</b>
-                <small>{deleteStaffDialog.gmail ? `Gửi đến Gmail đã đăng ký: ${deleteStaffDialog.gmail}` : "Nếu tài khoản chưa có Gmail hợp lệ, hệ thống sẽ chỉ xóa tài khoản."}</small>
+                <b>Gởi mail thông báo cho tài khoản bị xóa</b>
+                <small>{deleteStaffDialog.gmail ? `Gởi đến Gmail đã đăng ký: ${deleteStaffDialog.gmail}` : "Nếu tài khoản chưa có Gmail hợp lệ, hệ thống sẽ chỉ xóa tài khoản."}</small>
               </span>
             </label>
 
@@ -941,7 +985,7 @@ function PersonnelAdminConsole({
                 />
               </label>
               <label>
-                <span>Nội dung gửi nhân viên</span>
+                <span>Nội dung gởi nhân viên</span>
                 <textarea
                   value={deleteStaffMailMessage}
                   onChange={(e) => setDeleteStaffMailMessage(e.target.value)}
@@ -1235,7 +1279,6 @@ const ADMINX_STYLE = `
 .adminx-filter-bar input:focus,
 .adminx-filter-bar select:focus {
   border-color: #facc15;
-  box-shadow: 0 0 0 4px rgba(250, 204, 21, .16);
 }
 
 .adminx-table-card {
@@ -1798,7 +1841,6 @@ const ADMINX_STYLE = `
 .adminx-delete-mail-fields input:focus,
 .adminx-delete-mail-fields textarea:focus {
   border-color: #facc15;
-  box-shadow: 0 0 0 4px rgba(250, 204, 21, .16);
 }
 
 .adminx-confirm-card button {
@@ -1989,6 +2031,9 @@ const ADMINX_STYLE = `
 `;
 
 const ADMINX_PERSONNEL_STYLE = `
+.adminx-staff-views{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
+.adminx-staff-views button{min-height:40px;padding:8px 14px;border:1px solid #cfdaea;border-radius:10px;background:#fff;color:#243953;font:inherit;font-size:13px;font-weight:700;cursor:pointer;text-align:left}
+.adminx-staff-views button[aria-pressed="true"]{border-color:#be8e16;background:#fff2c8;color:#503500}
 .adminx-command-search {
   margin: 12px 0 0;
   padding: 8px;
@@ -2227,9 +2272,7 @@ const ADMINX_PERSONNEL_STYLE = `
   font-size: 10px;
 }
 
-.adminx-panel,
-.admin-cms-module-panel-v5,
-.admin-cms-headline-v5 {
+.adminx-panel {
   border-radius: 24px;
   box-shadow: 0 14px 38px rgba(15, 23, 42, .065);
 }
@@ -2243,8 +2286,6 @@ const ADMINX_PERSONNEL_STYLE = `
 }
 
 .adminx-panel h2,
-.admin-cms-headline-v5 h2,
-.admin-cms-module-title-v5 h3,
 .cms-pro-editor-top h2 {
   letter-spacing: -.045em;
 }
@@ -2371,37 +2412,6 @@ const ADMINX_PERSONNEL_STYLE = `
   border-radius: 14px;
 }
 
-.admin-cms-headline-v5 {
-  padding: 18px;
-}
-
-.admin-cms-module-grid-v5 {
-  gap: 8px;
-}
-
-.admin-cms-module-grid-v5 button {
-  min-height: 122px;
-  padding: 14px;
-  border-radius: 20px;
-  gap: 9px;
-}
-
-.admin-cms-module-grid-v5 i,
-.admin-cms-module-title-v5 > span,
-.admin-cms-empty-tools span {
-  width: 36px;
-  height: 36px;
-  border-radius: 12px;
-}
-
-.admin-cms-module-grid-v5 em {
-  margin-top: 5px;
-}
-
-.admin-cms-module-panel-v5 {
-  padding: 18px;
-}
-
 .cms-pro-fields,
 .cms-pro-preview {
   padding: 14px;
@@ -2467,12 +2477,6 @@ const ADMINX_PERSONNEL_STYLE = `
   .adminx-permission-tree-actions {
     grid-template-columns: 1fr;
   }
-
-  .admin-cms-headline-v5,
-  .admin-cms-module-panel-v5 {
-    padding: 12px;
-    border-radius: 20px;
-  }
 }
 
 `;
@@ -2534,8 +2538,8 @@ function StaffAdminAccessBox({
   function toggleModule(key: string) {
     setAccessItems((current) => {
       if (!current.includes(key)) return key === "people" ? [...current, key, ...PERSONNEL_ACTION_OPTIONS.map(item => adminActionToken(item.key))].filter((item, index, all) => all.indexOf(item) === index) : [...current, key];
-      if (key === "tcdm" || key === "people" || key === "imei") {
-        const actionKeys = key === "people" ? PERSONNEL_ACTION_KEYS : key === "imei" ? IMEI_ACTION_KEYS : TCDM_ACTION_KEYS;
+      if (key === "tcdm" || key === "people" || key === "imei" || key === "pmh") {
+        const actionKeys = key === "people" ? PERSONNEL_ACTION_KEYS : key === "imei" ? IMEI_ACTION_KEYS : key === "pmh" ? PMH_ACTION_KEYS : TCDM_ACTION_KEYS;
         return current.filter((item) => {
           if (item === key) return false;
           if (!item.startsWith(ADMIN_ACTION_PREFIX)) return true;
@@ -2553,7 +2557,7 @@ function StaffAdminAccessBox({
     setAccessItems((current) => {
       if (current.includes(token)) return removeAdminActionToken(current, key);
 
-      const parentModule = PERSONNEL_ACTION_KEYS.has(key) ? "people" : IMEI_ACTION_KEYS.has(key) ? "imei" : "tcdm";
+      const parentModule = PERSONNEL_ACTION_KEYS.has(key) ? "people" : IMEI_ACTION_KEYS.has(key) ? "imei" : PMH_ACTION_KEYS.has(key) ? "pmh" : "tcdm";
       const next = current.includes(parentModule)
         ? [...current, token]
         : [parentModule, ...current, token];
@@ -2655,60 +2659,6 @@ type CmsItem = {
 
 type CmsItems = Record<CmsSlug, CmsItem>;
 
-const ADMIN_MODULES: Array<{
-  key: AdminModuleKey;
-  no: string;
-  title: string;
-  desc: string;
-  badge: string;
-}> = [
-  { key: "imei", no: "07", title: "Tạo IMEI / SN", desc: "Cấp mã và giữ lịch sử hủy, cấp lại.", badge: "Sổ mã" },
-  {
-    key: "tcdm",
-    no: "01",
-    title: "Quản trị: Trang tra giá TCDM",
-    desc: "Đồng bộ Google Sheet, tạm khóa và mở lại trang tra giá hiện tại.",
-    badge: "Đang hoạt động",
-  },
-  {
-    key: "quy-trinh-thu-cu",
-    no: "1.2",
-    title: "Quy trình thu cũ đổi mới",
-    desc: "Soạn nội dung quy trình thao tác, kiểm tra và xử lý hồ sơ.",
-    badge: "CMS nháp / xuất bản",
-  },
-  {
-    key: "may-moi",
-    no: "02",
-    title: "Quản trị: Trang máy mới",
-    desc: "Soạn chính sách bảo hành theo kiểu CMS / Google Site.",
-    badge: "CMS nháp / xuất bản",
-  },
-  {
-    key: "may-cu",
-    no: "03",
-    title: "Quản trị: Trang máy cũ",
-    desc: "Soạn nội dung máy ĐSD, máy cũ thu mua và nghiệp vụ liên quan.",
-    badge: "CMS nháp / xuất bản",
-  },
-  {
-    key: "demo",
-    no: "04",
-    title: "Quản trị: Trang demo / gỡ demo",
-    desc: "Quản lý hãng, hướng dẫn gỡ demo, ảnh, video và công cụ tải về.",
-    badge: "Hãng / hướng dẫn",
-  },
-
-  {
-    key: "people",
-    no: "06",
-    title: "Quản trị: Quyền & Nhân sự",
-    desc: "Duyệt tài khoản, reset bảo mật, phân quyền Admin / Mod / User.",
-    badge: "Nhân sự / phân quyền",
-  },
-
-];
-
 const EMPTY_CMS: CmsItems = {
   "quy-trinh-thu-cu": {
     slug: "quy-trinh-thu-cu",
@@ -2760,7 +2710,7 @@ const EMPTY_CMS: CmsItems = {
   },
 };
 
-function isCmsModule(key: AdminModuleKey): key is CmsSlug {
+function isCmsModule(key: AdminModuleKey | "overview"): key is CmsSlug {
   return key === "quy-trinh-thu-cu" || key === "may-moi" || key === "may-cu" || key === "demo";
 }
 
@@ -2824,7 +2774,7 @@ function CmsEditor({
       }
 
       if (action !== "UNPUBLISH" && /src=["']blob:/i.test(finalBody)) {
-        throw new Error("Ảnh chưa upload xong. Vui lòng chờ vài giây rồi bấm lưu/xuất bản lại.");
+        throw new Error("Ảnh chưa upload xong. Xin chờ vài giây rồi bấm lưu/xuất bản lại.");
       }
 
       async function sendCms(nextAction: "SAVE_DRAFT" | "PUBLISH" | "UNPUBLISH") {
@@ -2926,7 +2876,7 @@ function CmsEditor({
                   const data = await res.json().catch(() => null);
 
                   if (!res.ok || !data?.success || !data?.location) {
-                    throw new Error(data?.message || "Upload ảnh thất bại.");
+                    throw new Error(data?.message || "Tải hình lên thất bại.");
                   }
 
                   if (typeof progress === "function") progress(100);
@@ -2956,7 +2906,7 @@ function CmsEditor({
                     const data = await res.json().catch(() => null);
 
                     if (!res.ok || !data?.success || !data?.location) {
-                      showToast("error", data?.message || "Upload ảnh thất bại.");
+                      showToast("error", data?.message || "Tải hình lên thất bại.");
                       return;
                     }
 
@@ -3030,18 +2980,6 @@ function CmsEditor({
   );
 }
 
-function NoAccessPanel({ moduleTitle }: { moduleTitle: string }) {
-  return (
-    <section className="admin-cms-no-access-panel" aria-label={moduleTitle}>
-      <div>
-        <b>Không có quyền truy cập</b>
-        <p>Quyền tài khoản: Moderator</p>
-        <p>Admin chưa cấp quyền sử dụng các chức năng.</p>
-      </div>
-    </section>
-  );
-}
-
 export default function AdminConsole({
   adminRole = "admin",
   adminName = "Admin",
@@ -3049,11 +2987,10 @@ export default function AdminConsole({
   adminModules = "",
   adminActions = "",
   adminHasExplicitActions = false,
+  checkinOnWeb = false,
+  feeOnWeb = false,
 }: AdminConsoleProps) {
-  const [module, setModule] = useState<AdminModuleKey>(() => {
-    if (adminRole === "admin") return "tcdm";
-    return (parseModuleList(adminModules)[0] as AdminModuleKey) || "tcdm";
-  });
+  const params = useSearchParams();
   const [cmsItems, setCmsItems] = useState<CmsItems>(EMPTY_CMS);
   const [cmsLoading, setCmsLoading] = useState(false);
   const [cmsError, setCmsError] = useState("");
@@ -3062,15 +2999,13 @@ export default function AdminConsole({
   const isAdmin = adminRole === "admin";
   const allowedModules = parseModuleList(adminModules);
   const allowedActions = parseAdminActionItems(adminActions);
-  const screens = visibleAdminScreens(adminRole, allowedModules, allowedActions);
-  const visibleAdminModules = ADMIN_MODULES.filter(item => screens.includes(item.key));
-  const groups = ADMIN_SECTIONS.filter(section => section.screens.some(key => screens.includes(key)));
-  const activeGroup = groups.find(section => section.screens.includes(module)) || groups[0];
-  const activeModuleAllowed = visibleAdminModules.some((item) => item.key === module);
-  const firstVisibleModule = visibleAdminModules[0]?.key || "tcdm";
+  const screens = visibleAdminScreens(adminRole, allowedModules, allowedActions).filter(screen => screen !== "checkin" || checkinOnWeb);
+  const pmhSettings = isAdmin || allowedActions.includes("pmh-manage");
+  const location = adminLocation(params.get("module"), params.get("view"), screens, pmhSettings);
+  const module = location.screen;
 
-  function canAccess(key: AdminModuleKey) {
-    return screens.includes(key);
+  function navigate(href: string) {
+    if (window.location.pathname + window.location.search !== href) window.history.pushState(null, "", href);
   }
 
   function showToast(type: "success" | "error", text: string) {
@@ -3097,81 +3032,34 @@ export default function AdminConsole({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [module]);
 
-  useEffect(() => {
-    if (activeModuleAllowed) return;
-    setModule(firstVisibleModule);
-  }, [activeModuleAllowed, firstVisibleModule]);
-
-  const activeMeta = ADMIN_MODULES.find((item) => item.key === module) || ADMIN_MODULES[0];
-  const activeAccess = canAccess(module);
-
   return (
-    <section className="admin-cms-shell-v5">
+    <>
       <style suppressHydrationWarning>{ADMIN_CMS_STYLE}</style>
-
-      <nav className="admin-group-tabs" role="tablist" aria-label="Nhóm quản trị">
-        {groups.map((group, index) => <button key={group.key} type="button" role="tab" id={`admin-group-${group.key}`} aria-selected={activeGroup?.key === group.key} aria-controls="admin-workspace" tabIndex={activeGroup?.key === group.key ? 0 : -1}
-          onClick={() => { if (activeGroup?.key !== group.key) setModule(group.screens.find(key => screens.includes(key))!); }}
-          onKeyDown={event => {
-            if (!["ArrowRight", "ArrowLeft", "Home", "End"].includes(event.key)) return;
-            event.preventDefault();
-            const next = event.key === "Home" ? 0 : event.key === "End" ? groups.length - 1 : (index + (event.key === "ArrowRight" ? 1 : -1) + groups.length) % groups.length;
-            const target = groups[next]; setModule(target.screens.find(key => screens.includes(key))!);
-            document.getElementById(`admin-group-${target.key}`)?.focus();
-          }}><i aria-hidden="true"><AdminSectionIcon section={group.key} /></i><span>{group.label}<small>{group.description}</small></span></button>)}
-      </nav>
-      {activeGroup && activeGroup.screens.filter(key => screens.includes(key)).length > 1 && <nav className="admin-module-tabs" aria-label={`Chức năng ${activeGroup.label.toLowerCase()}`}>
-        {visibleAdminModules.filter(item => activeGroup.screens.includes(item.key)).map((item) => {
-          return (
-            <button
-              key={item.key}
-              type="button"
-              aria-pressed={module === item.key}
-              onClick={() => setModule(item.key)}
-            >
-              {item.title.replace("Quản trị: ", "")}
-            </button>
-          );
-        })}
-      </nav>}
-
-      <section className="admin-cms-module-panel-v5" id="admin-workspace" role="tabpanel" aria-labelledby={activeGroup ? `admin-group-${activeGroup.key}` : undefined}>
+      <AdminWorkspace location={location} screens={screens} pmhSettings={pmhSettings} feeOnWeb={feeOnWeb && isAdmin} navigate={navigate}>
         {cmsError && isCmsModule(module) && <UiNotice onRetry={() => void loadCms()} busy={cmsLoading}>{cmsError}</UiNotice>}
-        {!activeAccess ? (
-          <NoAccessPanel moduleTitle={activeMeta.title} />
-        ) : module === "tcdm" ? (
-          <>
-            <div className="admin-cms-module-title-v5">
-              <span>01</span>
-              <div>
-                <h3>Quản trị: Trang tra giá TCDM</h3>
-              </div>
-            </div>
-            <TradeinAdminTool
-              canSync={isAdmin || allowedActions.includes("reload-data") || (!adminHasExplicitActions && allowedModules.includes("tcdm"))}
-              canManage={isAdmin || allowedActions.includes("settings-write") || (!adminHasExplicitActions && allowedModules.includes("tcdm"))}
-            />
-          </>
+        {module === "tcdm" ? (
+          <TradeinAdminTool
+            canSync={isAdmin || allowedActions.includes("reload-data") || (!adminHasExplicitActions && allowedModules.includes("tcdm"))}
+            canManage={isAdmin || allowedActions.includes("settings-write") || (!adminHasExplicitActions && allowedModules.includes("tcdm"))}
+          />
+        ) : location.screen === "checkin" ? (
+          <CheckinDesk admin adminView={location.view} onAdminViewChange={view => navigate(adminHref("checkin", view))} />
+        ) : location.screen === "pmh" ? (
+          <PmhWorkspace key={location.view} admin initialAdminView={location.view} onAdminViewChange={view => navigate(adminHref("pmh", view))} />
         ) : module === "imei" ? (
           <ImeiAdminTool actor={adminCode} />
         ) : module === "people" ? (
-          <>
-            <div className="admin-cms-module-title-v5">
-              <span>06</span>
-              <div>
-                <h3>Quản trị: Quyền & Nhân sự</h3>
-              </div>
-            </div>
-            <PersonnelAdminConsole
-              key="people"
-              adminRole={adminRole}
-              adminName={adminName}
-              adminCode={adminCode}
-              adminModules={adminModules}
-              adminActions={adminActions}
-              adminHasExplicitActions={adminHasExplicitActions}
-            />
-          </>
+          <PersonnelAdminConsole
+            key={params.get("view") ?? "directory"}
+            checkinOnWeb={checkinOnWeb}
+            feeOnWeb={feeOnWeb}
+            adminRole={adminRole}
+            adminName={adminName}
+            adminCode={adminCode}
+            adminModules={adminModules}
+            adminActions={adminActions}
+            adminHasExplicitActions={adminHasExplicitActions}
+          />
         ) : module === "demo" ? (
           <>
             <DemoAdminTool showToast={showToast} />
@@ -3191,28 +3079,14 @@ export default function AdminConsole({
             />
           ) : null
         ) : null}
-      </section>
+      </AdminWorkspace>
 
       {toast && <UiNotice tone={toast.type}>{toast.text}<button className="ui-notice-dismiss" type="button" aria-label="Đóng thông báo" onClick={() => setToast(null)}>×</button></UiNotice>}
-    </section>
+    </>
   );
 }
 
 const ADMIN_CMS_STYLE = `
-.admin-cms-shell-v5 { display: grid; gap: 14px; }
-.admin-cms-headline-v5 {
-  padding: clamp(18px, 2vw, 28px);
-  border-radius: 30px;
-  display: flex;
-  justify-content: space-between;
-  gap: 16px;
-  align-items: center;
-  background: rgba(255,255,255,.9);
-  border: 1px solid rgba(203,213,225,.92);
-  box-shadow: 0 20px 70px rgba(15,23,42,.08);
-}
-.admin-cms-headline-v5 span,
-.admin-cms-module-title-v5 span,
 .cms-pro-editor-top .adminx-eyebrow {
   color: #b45309;
   font-size: 11px;
@@ -3220,116 +3094,8 @@ const ADMIN_CMS_STYLE = `
   letter-spacing: .12em;
   text-transform: uppercase;
 }
-.admin-cms-headline-v5 h2 {
-  margin: 8px 0 0;
-  color: #07111f;
-  font-size: clamp(30px, 3vw, 48px);
-  line-height: .98;
-  font-weight: 1000;
-  letter-spacing: -.06em;
-}
-.admin-cms-headline-v5 p { margin: 10px 0 0; color: #64748b; font-size: 13px; font-weight: 850; }
-.admin-cms-permission-summary {
-  min-height: 44px;
-  padding: 0 16px;
-  border-radius: 999px;
-  display: inline-flex;
-  align-items: center;
-  background: #ecfdf5;
-  border: 1px solid #bbf7d0;
-  color: #047857;
-  font-size: 12px;
-  font-weight: 1000;
-}
-.admin-cms-module-grid-v5 {
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 10px;
-}
-.admin-cms-module-grid-v5 button {
-  min-height: 150px;
-  padding: 18px;
-  border-radius: 24px;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 12px;
-  border: 1px solid rgba(203,213,225,.95);
-  background: rgba(255,255,255,.88);
-  color: #07111f;
-  text-align: left;
-  cursor: pointer;
-  box-shadow: 0 18px 55px rgba(15,23,42,.06);
-}
-.admin-cms-module-grid-v5 button.active {
-  background: radial-gradient(circle at 100% 0%, rgba(255,212,0,.28), transparent 45%), #07111f;
-  color: #fff;
-  border-color: #ffd400;
-}
-.admin-cms-module-grid-v5 button.noAccess {
-  opacity: .52;
-  filter: grayscale(.18);
-}
-.admin-cms-module-grid-v5 button.noAccess.active {
-  opacity: .82;
-  background: #f8fafc;
-  color: #94a3b8;
-  border-color: #cbd5e1;
-}
-.admin-cms-module-grid-v5 i,
-.admin-cms-module-title-v5 > span,
-.admin-cms-empty-tools span {
-  width: 42px;
-  height: 42px;
-  border-radius: 14px;
-  display: grid;
-  place-items: center;
-  background: #020617;
-  color: #ffd400;
-  font-style: normal;
-  font-size: 13px;
-  font-weight: 1000;
-}
-.admin-cms-module-grid-v5 button.active i { background: #ffd400; color: #07111f; }
-.admin-cms-module-grid-v5 b { display: block; color: inherit; font-size: 14px; line-height: 1.2; font-weight: 1000; }
-.admin-cms-module-grid-v5 em { display: block; margin-top: 8px; color: #64748b; font-size: 11px; line-height: 1.35; font-style: normal; font-weight: 800; }
-.admin-cms-module-grid-v5 button.active em { color: rgba(255,255,255,.72); }
-.admin-cms-module-grid-v5 small {
-  margin-top: auto;
-  padding: 8px 10px;
-  border-radius: 999px;
-  background: #fff7cc;
-  color: #92400e;
-  font-size: 10px;
-  font-weight: 1000;
-  text-transform: uppercase;
-}
-.admin-cms-module-panel-v5 {
-  padding: clamp(16px, 2vw, 28px);
-  border-radius: 30px;
-  background: rgba(255,255,255,.92);
-  border: 1px solid rgba(203,213,225,.92);
-  box-shadow: 0 22px 80px rgba(15,23,42,.08);
-}
-.admin-cms-module-title-v5 { display: grid; grid-template-columns: auto 1fr; gap: 14px; align-items: start; margin-bottom: 16px; }
-.admin-cms-module-title-v5 h3,
-.cms-pro-editor-top h2,
-.admin-cms-empty-tools h3 { margin: 0; color: #07111f; font-size: clamp(26px, 2.7vw, 44px); line-height: .98; font-weight: 1000; letter-spacing: -.06em; }
-.admin-cms-module-title-v5 p,
-.cms-pro-editor-top p,
-.admin-cms-empty-tools p { margin: 8px 0 0; color: #64748b; font-size: 13px; line-height: 1.45; font-weight: 850; }
-.admin-cms-no-access-panel {
-  min-height: 320px;
-  border-radius: 26px;
-  display: grid;
-  place-items: center;
-  background: repeating-linear-gradient(135deg, #f8fafc, #f8fafc 12px, #f1f5f9 12px, #f1f5f9 24px);
-  border: 1px dashed #cbd5e1;
-  text-align: center;
-}
-.admin-cms-no-access-panel b { display: block; color: #b45309; font-size: 26px; font-weight: 1000; }
-.admin-cms-no-access-panel p { max-width: 460px; margin: 10px auto; color: #64748b; font-size: 14px; font-weight: 850; }
-.admin-cms-no-access-panel small { display: inline-flex; margin-top: 8px; padding: 8px 12px; border-radius: 999px; background: #fff7cc; color: #92400e; font-weight: 1000; }
+.cms-pro-editor-top h2 { margin: 0; color: #07111f; font-size: clamp(26px, 2.7vw, 44px); line-height: .98; font-weight: 1000; letter-spacing: -.06em; }
+.cms-pro-editor-top p { margin: 8px 0 0; color: #64748b; font-size: 13px; line-height: 1.45; font-weight: 850; }
 .cms-pro-editor-card { display: grid; gap: 16px; }
 .cms-pro-editor-top { display: flex; justify-content: space-between; gap: 16px; align-items: start; }
 .cms-status { min-height: 42px; padding: 0 15px; border-radius: 999px; display: inline-flex; align-items: center; font-size: 12px; font-weight: 1000; }
@@ -3345,7 +3111,7 @@ const ADMIN_CMS_STYLE = `
 .cms-pro-fields input,
 .cms-pro-fields textarea { width: 100%; border: 1px solid #cbd5e1; border-radius: 16px; background: #f8fafc; color: #07111f; padding: 13px 14px; font-size: 14px; font-weight: 850; outline: none; resize: vertical; }
 .cms-pro-fields input:focus,
-.cms-pro-fields textarea:focus { background: #fff; border-color: #ffd400; box-shadow: 0 0 0 4px rgba(255,212,0,.18); }
+.cms-pro-fields textarea:focus { background: #fff; border-color: #ffd400; }
 .cms-rich-box { display: grid; gap: 8px; }
 .cms-toolbar { min-height: 48px; padding: 8px; border-radius: 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 7px; background: #f1f5f9; border: 1px solid #dbe4ef; }
 .cms-toolbar button,
@@ -3353,7 +3119,7 @@ const ADMIN_CMS_STYLE = `
 .cms-toolbar input[type=color] { min-height: 34px; border-radius: 10px; border: 1px solid #cbd5e1; background: #fff; color: #07111f; padding: 0 10px; font-size: 12px; font-weight: 900; cursor: pointer; }
 .cms-toolbar input[type=color] { width: 44px; padding: 3px; }
 .cms-rich-editor { min-height: 380px; padding: 18px; border-radius: 18px; border: 1px solid #cbd5e1; background: #fff; color: #07111f; outline: none; font-size: 15px; line-height: 1.65; font-weight: 400; overflow: auto; }
-.cms-rich-editor:focus { border-color: #ffd400; box-shadow: 0 0 0 4px rgba(255,212,0,.16); }
+.cms-rich-editor:focus { border-color: #ffd400; }
 .cms-rich-editor h2,
 .cms-preview-body h2 { font-size: 28px; line-height: 1.15; margin: 18px 0 8px; }
 .cms-rich-editor h3,
@@ -3381,7 +3147,6 @@ const ADMIN_CMS_STYLE = `
 .cms-actions button.publish { background: #ffd400; }
 .cms-actions button.unpublish { background: #07111f; color: #fff; }
 .cms-actions button:disabled { opacity: .55; cursor: not-allowed; }
-.admin-cms-empty-tools { min-height: 300px; display: grid; place-items: center; text-align: center; }
 .cms-loading { min-height: 260px; display: grid; place-items: center; color: #64748b; font-weight: 1000; }
 .adminx-permission-box { margin-top: 12px; padding: 12px; border-radius: 16px; background: #f8fafc; border: 1px solid #dbe4ef; display: grid; gap: 10px; }
 .adminx-permission-head { display: flex; justify-content: space-between; gap: 10px; align-items: center; }
@@ -3391,8 +3156,8 @@ const ADMIN_CMS_STYLE = `
 .adminx-module-checks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .adminx-module-checks label { min-height: 36px; padding: 7px 9px; border-radius: 12px; background: #fff; border: 1px solid #e2e8f0; display: flex; align-items: center; gap: 8px; color: #334155; font-size: 11px; font-weight: 850; }
 .adminx-permission-box em { color: #64748b; font-size: 12px; font-style: normal; font-weight: 850; }
-@media (max-width: 1280px) { .admin-cms-module-grid-v5 { grid-template-columns: repeat(3, minmax(0, 1fr)); } .cms-pro-editor-grid { grid-template-columns: 1fr; } }
-@media (max-width: 760px) { .admin-cms-headline-v5, .cms-pro-editor-top { display: grid; } .admin-cms-headline-v5 { padding: 14px; border-radius: 22px; } .admin-cms-headline-v5 h2 { font-size: 28px; letter-spacing: 0; } .admin-cms-permission-summary { width: 100%; border-radius: 14px; justify-content: center; text-align: center; } .admin-cms-module-grid-v5 { display: flex; grid-template-columns: none; overflow-x: auto; gap: 8px; padding-bottom: 2px; -webkit-overflow-scrolling: touch; } .admin-cms-module-grid-v5 button { min-height: 92px; min-width: 178px; padding: 12px; border-radius: 18px; } .admin-cms-module-grid-v5 em { display: none; } .admin-cms-module-grid-v5 small { padding: 6px 8px; font-size: 9px; } .admin-cms-module-panel-v5 { padding: 10px; border-radius: 22px; } .admin-cms-module-title-v5 h3 { font-size: 26px; letter-spacing: 0; } .cms-actions { display: grid; } .cms-actions button { width: 100%; } .adminx-module-checks { grid-template-columns: 1fr; } }
+@media (max-width: 1280px) { .cms-pro-editor-grid { grid-template-columns: 1fr; } }
+@media (max-width: 760px) { .cms-pro-editor-top { display: grid; } .cms-actions { display: grid; } .cms-actions button { width: 100%; } .adminx-module-checks { grid-template-columns: 1fr; } }
 
 /* ===== VTDD ADMIN FIX PACK ===== */
 .adminx-permission-box-v2 { margin-top: 14px; padding: 14px; border-radius: 20px; background: radial-gradient(circle at 100% 0%, rgba(255,212,0,.12), transparent 38%), #ffffff; border: 1px solid #dbe4ef; box-shadow: 0 12px 28px rgba(15,23,42,.045); }

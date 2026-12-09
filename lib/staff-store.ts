@@ -854,6 +854,9 @@ function normalizeModulePermissions(value: any) {
     "tools",
     "people",
     "action:staff-manage",
+    "pmh",
+    "action:pmh-review",
+    "action:pmh-manage",
     "imei",
     "action:imei-create",
     "action:imei-cancel-own",
@@ -920,7 +923,7 @@ export async function updateStaffCheckinToolAccess(
   const tokens = parsePermissionTokens(current?.modulePermissions || "");
   const nextTokens = data.enabled
     ? [...tokens, STAFF_TOOL_CHECKIN_PERMISSION]
-    : tokens.filter((item) => item !== STAFF_TOOL_CHECKIN_PERMISSION);
+    : tokens.filter((item) => item !== STAFF_TOOL_CHECKIN_PERMISSION && item !== "action:tools-checkin");
   const modules = nextTokens.filter((item, index, arr) => Boolean(item) && arr.indexOf(item) === index).join(",");
 
   if (await updateDbStaffByRowNumber(rowNumber, { module_permissions: modules }, data.maNV)) {

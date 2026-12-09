@@ -1,0 +1,9 @@
+[Unit]
+Description=Daily cleanup of expired VTDD fee price sheets
+
+[Timer]
+OnCalendar=*-*-* 02:30:00 Asia/Ho_Chi_Minh
+Persistent=true
+
+[Install]
+WantedBy=timers.target

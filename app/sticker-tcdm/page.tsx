@@ -143,7 +143,7 @@ export default function StickerTcdmPage() {
           <details className={styles.printHelp}><summary>Cài đặt in để ra đúng khổ</summary><ol><li>Chọn khổ giấy <b>A4</b> và hướng <b>Dọc</b>.</li><li>Đặt tỷ lệ <b>100%</b>, lề <b>Không</b>.</li><li>Tắt <b>Đầu trang và chân trang</b>. {ink === "mono" ? "Chọn in Đen trắng. Không cần bật đồ họa nền." : "Chọn máy in màu để giữ màu đỏ của mẫu."}</li><li>Cắt theo <b>nét đứt ngoài cùng</b>, giữ phần giấy trắng dưới bên trái để dán vào lưng máy. Không cắt theo viền trang trí bên trong.</li></ol><p>Trên điện thoại, dùng chức năng In hoặc Chia sẻ → In của trình duyệt nếu nút In không mở hộp thoại.</p></details>
         </section>
       </div>
-      {notice && <div className={styles.notice} role="status"><span>✓ {notice}</span>{notice === "Đã về mẫu mặc định." && <button type="button" onClick={undoReset}>Hoàn tác</button>}<button type="button" aria-label="Đóng thông báo" onClick={() => setNotice("")}>×</button></div>}
+      {notice && <div className={styles.notice} role="status"><span>✓ {notice}</span>{notice === "Đã về mẫu mặc định." && <button type="button" onClick={undoReset}>Phục hồi</button>}<button type="button" aria-label="Đóng thông báo" onClick={() => setNotice("")}>×</button></div>}
       <div className={styles.printBar}><div><b>{quantity} sticker <span>trên 1 trang A4</span></b><small>{currentTemplate.name} · Sẵn sàng in</small></div><button type="button" className={styles.printButton} onClick={() => void print()} disabled={printing}><PrintIcon />{printing ? "Đang mở…" : "In ngay"}</button></div>
     </div>
   </main>;

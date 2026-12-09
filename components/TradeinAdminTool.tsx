@@ -57,7 +57,7 @@ export default function TradeinAdminTool({ canSync, canManage }: { canSync: bool
   }
   return <>
     {(busy || error || message) && <UiFeedbackDialog tone={busy ? "loading" : error ? "error" : "success"} onDismiss={() => { setError(""); setMessage(""); }} onRetry={error ? () => void load() : undefined} retryLabel={access ? "Kiểm tra trạng thái" : "Thử lại"}>
-      {busy ? busy === "SYNC" ? "Đang đồng bộ giá từ Google Sheet. Vui lòng chờ kết quả…" : busy === "SET_SCHEDULE" ? "Đang lưu lịch hẹn…" : busy === "SET_ACCESS" ? "Đang lưu trạng thái trang tra giá…" : busy === "SET_GRADE_GUIDE" ? "Đang lưu định nghĩa Loại 1–5…" : "Đang tải thông tin bảng giá…" : error || message}
+      {busy ? busy === "SYNC" ? "Đang đồng bộ giá từ Google Sheet. Xin chờ kết quả…" : busy === "SET_SCHEDULE" ? "Đang lưu lịch hẹn…" : busy === "SET_ACCESS" ? "Đang lưu trạng thái trang tra giá…" : busy === "SET_GRADE_GUIDE" ? "Đang lưu định nghĩa Loại 1–5…" : "Đang tải thông tin bảng giá…" : error || message}
       {!busy && error && access && <p>Chưa xác nhận được kết quả. Kiểm tra trạng thái trước khi làm lại.</p>}
     </UiFeedbackDialog>}
     <section className={styles.admin} aria-label="Đồng bộ giá thu cũ đổi mới" aria-busy={Boolean(busy)}>

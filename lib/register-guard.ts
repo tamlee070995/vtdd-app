@@ -35,7 +35,7 @@ const MAX_FORM_AGE_MS = 45 * 60 * 1000;
 const CLOCK_SKEW_MS = 30 * 1000;
 const REGISTER_IP_HISTORY_MS = 24 * 60 * 60 * 1000;
 const TOO_MANY_REQUESTS_MESSAGE =
-  "Hệ thống nhận quá nhiều yêu cầu đăng ký. Vui lòng thử lại sau ít phút.";
+  "Hệ thống nhận quá nhiều yêu cầu đăng ký. Xin thử lại sau ít phút.";
 
 function cleanExpiredBuckets(now: number) {
   if (now - lastCleanupAt < 60 * 1000) return;
@@ -96,27 +96,27 @@ export function checkRegisterTrap(input: TrapInput) {
   const honeypot = String(input.honeypot || "").trim();
 
   if (honeypot) {
-    return "Không thể gửi yêu cầu lúc này. Vui lòng tải lại trang và thử lại.";
+    return "Không thể gởi yêu cầu lúc này. Xin tải lại trang và thử lại.";
   }
 
   const startedAt = Number(input.formStartedAt || 0);
 
   if (!Number.isFinite(startedAt) || startedAt <= 0) {
-    return "Phiên đăng ký không hợp lệ. Vui lòng tải lại trang và thử lại.";
+    return "Phiên đăng ký không hợp lệ. Xin tải lại trang và thử lại.";
   }
 
   const elapsedMs = Date.now() - startedAt;
 
   if (elapsedMs < -CLOCK_SKEW_MS) {
-    return "Thời gian trên thiết bị chưa đồng bộ. Vui lòng kiểm tra lại giờ máy và thử lại.";
+    return "Thời gian trên thiết bị chưa đồng bộ. Xin kiểm tra lại giờ máy và thử lại.";
   }
 
   if (elapsedMs < MIN_FORM_AGE_MS) {
-    return "Thao tác đăng ký quá nhanh. Vui lòng chờ vài giây rồi gửi lại.";
+    return "Thao tác đăng ký quá nhanh. Xin chờ vài giây rồi gởi lại.";
   }
 
   if (elapsedMs > MAX_FORM_AGE_MS) {
-    return "Phiên đăng ký đã hết hạn. Vui lòng tải lại trang và nhập lại.";
+    return "Phiên đăng ký đã hết hạn. Xin tải lại trang và nhập lại.";
   }
 
   return "";
@@ -190,7 +190,7 @@ export async function verifyRegisterTurnstile(
   if (!token) {
     return {
       ok: false,
-      message: "Vui lòng xác thực chống spam trước khi tạo tài khoản.",
+      message: "Xin xác thực chống spam trước khi tạo tài khoản.",
     };
   }
 
@@ -225,6 +225,6 @@ export async function verifyRegisterTurnstile(
 
   return {
     ok: false,
-    message: "Không xác thực được chống spam. Vui lòng tải lại trang và thử lại.",
+    message: "Không xác thực được chống spam. Xin tải lại trang và thử lại.",
   };
 }

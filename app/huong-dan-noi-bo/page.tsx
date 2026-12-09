@@ -28,11 +28,11 @@ const GUIDES: GuideSection[] = [
     id: "chien-gia",
     group: "CÔNG CỤ PMH",
     title: "Tổng giá TCDM thấp hơn đối thủ",
-    subtitle: "Gửi hồ sơ chiến giá khi tổng giá TCDM thấp hơn đối thủ và cần ngành hàng duyệt PMH.",
-    intro: "Hồ sơ cần đủ thông tin máy, ảnh xác thực và file ghi âm/dò giá nếu có. Gửi thiếu thông tin sẽ dễ bị yêu cầu chụp lại hoặc từ chối.",
+    subtitle: "Gởi hồ sơ chiến giá khi tổng giá TCDM thấp hơn đối thủ và cần ngành hàng duyệt PMH.",
+    intro: "Hồ sơ cần đủ thông tin máy, ảnh xác thực và tập tin ghi âm/dò giá nếu có. Gởi thiếu thông tin sẽ dễ bị yêu cầu chụp lại hoặc từ chối.",
     blocks: [
       {
-        title: "Điều kiện gửi",
+        title: "Điều kiện gởi",
         tone: "success",
         items: [
           "Mã siêu thị và mã nhân viên phải khớp với nhau.",
@@ -44,7 +44,7 @@ const GUIDES: GuideSection[] = [
         items: [
           "Nhập mã ST, mã NV, IMEI hoặc Serial Number đúng cú pháp.",
           "Chọn ngành hàng, máy cũ và máy mới theo danh sách hệ thống.",
-          "Upload đủ ảnh theo mẫu và kiểm tra ảnh rõ nội dung trước khi gửi duyệt.",
+          "Tải đủ hình lên theo mẫu và kiểm tra ảnh rõ nội dung trước khi gởi duyệt.",
         ],
       },
       {
@@ -62,7 +62,7 @@ const GUIDES: GuideSection[] = [
     id: "may-ngoai-danh-sach",
     group: "CÔNG CỤ PMH",
     title: "Máy ngoài danh sách",
-    subtitle: "Gửi yêu cầu hỗ trợ khi sản phẩm khách mang đến chưa có trong danh sách máy thu.",
+    subtitle: "Gởi yêu cầu hỗ trợ khi sản phẩm khách mang đến chưa có trong danh sách máy thu.",
     intro: "Mục này dùng để ngành hàng thẩm định model ngoài danh sách và cấp PMH phù hợp nếu hồ sơ hợp lệ.",
     blocks: [
       {
@@ -85,7 +85,7 @@ const GUIDES: GuideSection[] = [
         title: "Lưu ý",
         tone: "warning",
         items: [
-          "Mã nhân viên không khớp mã siêu thị sẽ không gửi được hồ sơ.",
+          "Mã nhân viên không khớp mã siêu thị sẽ không gởi được hồ sơ.",
           "Ảnh mờ hoặc sai góc sẽ dễ bị yêu cầu chụp lại.",
           "Nếu đã có PMH cũ chưa xem, hãy xem hoặc đóng yêu cầu cũ trước khi tạo mới.",
         ],
@@ -174,7 +174,7 @@ export default function InternalGuidePage() {
           <div>
             <p>TÀI LIỆU NỘI BỘ</p>
             <h1>Hướng dẫn sử dụng công cụ</h1>
-            <span>Dành cho nhân viên gửi hồ sơ PMH và in sticker trợ giá.</span>
+            <span>Dành cho nhân viên gởi hồ sơ PMH và in sticker trợ giá.</span>
           </div>
           <GuideCopyButton />
         </header>

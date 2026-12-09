@@ -36,7 +36,7 @@ export default function ForgotPasswordPage() {
     const email = gmail.trim().toLowerCase();
 
     if (!nv || !email) {
-      showMsg("error", "Vui lòng nhập mã nhân viên và Gmail đã đăng ký.");
+      showMsg("error", "Xin nhập mã nhân viên và Gmail đã đăng ký.");
       return;
     }
 
@@ -61,24 +61,24 @@ export default function ForgotPasswordPage() {
             setResendCountdown(Number(data.retryAfterSec || 0));
         }
 
-        showMsg("error", data.message || "Không gửi được mã xác thực.");
+        showMsg("error", data.message || "Không gởi được mã xác thực.");
         setLoading(false);
         return;
         }
 
-      showMsg("success", data.message || "Đã gửi mã xác thực.");
+      showMsg("success", data.message || "Đã gởi mã xác thực.");
         setStep("reset");
         setResendCountdown(Number(data.retryAfterSec || 600));
         setLoading(false);
     } catch {
-      showMsg("error", "Lỗi kết nối. Vui lòng thử lại.");
+      showMsg("error", "Lỗi kết nối. Xin thử lại.");
       setLoading(false);
     }
   }
 
   async function resetPassword() {
     if (!maNV.trim() || !otp.trim() || !newPassword || !confirmPassword) {
-      showMsg("error", "Vui lòng nhập đầy đủ thông tin.");
+      showMsg("error", "Xin nhập đầy đủ thông tin.");
       return;
     }
 
@@ -116,7 +116,7 @@ export default function ForgotPasswordPage() {
         window.location.href = "/login";
       }, 1400);
     } catch {
-      showMsg("error", "Lỗi kết nối. Vui lòng thử lại.");
+      showMsg("error", "Lỗi kết nối. Xin thử lại.");
       setLoading(false);
     }
   }
@@ -145,7 +145,7 @@ export default function ForgotPasswordPage() {
 
         <section className="forgot-card-v2">
           <div className="forgot-step-pill">
-            {step === "request" ? "BƯỚC 1 / GỬI MÃ OTP" : "BƯỚC 2 / ĐẶT LẠI MẬT KHẨU"}
+            {step === "request" ? "BƯỚC 1 / GỞI MÃ OTP" : "BƯỚC 2 / ĐẶT LẠI MẬT KHẨU"}
           </div>
 
           <label>Mã nhân viên</label>
@@ -204,7 +204,7 @@ export default function ForgotPasswordPage() {
 
           {step === "request" ? (
             <button className="forgot-main-btn" type="button" onClick={requestOtp} disabled={loading}>
-              {loading ? "ĐANG GỬI MÃ..." : "GỬI MÃ XÁC THỰC"}
+              {loading ? "ĐANG GỞI MÃ..." : "GỞI MÃ XÁC THỰC"}
             </button>
           ) : (
             <>
@@ -219,8 +219,8 @@ export default function ForgotPasswordPage() {
                 disabled={loading || resendCountdown > 0}
                 >
                 {resendCountdown > 0
-                    ? `GỬI LẠI SAU ${Math.floor(resendCountdown / 60)}:${String(resendCountdown % 60).padStart(2, "0")}`
-                    : "GỬI LẠI MÃ OTP"}
+                    ? `GỞI LẠI SAU ${Math.floor(resendCountdown / 60)}:${String(resendCountdown % 60).padStart(2, "0")}`
+                    : "GỞI LẠI MÃ OTP"}
                 </button>
             </>
           )}

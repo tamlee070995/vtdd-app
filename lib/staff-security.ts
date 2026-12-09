@@ -1,6 +1,7 @@
 import crypto from "crypto";
 
 const PASSWORD_PREFIX = "pwd:v1";
+const TEMPORARY_PASSWORD_SUFFIX = ":temporary";
 const ENC_PREFIX = "enc:v1";
 
 function getSecretKey() {
@@ -34,6 +35,12 @@ export function hashPassword(password: string) {
   const hash = crypto.pbkdf2Sync(password, salt, 120000, 32, "sha256").toString("hex");
 
   return `${PASSWORD_PREFIX}:${salt}:${hash}`;
+}
+
+// Accounts reset by the earlier release still have to change their password.
+export function isTemporaryStaffPasswordStored(stored: string) {
+  const value = normalizeText(stored);
+  return value.startsWith(PASSWORD_PREFIX + ":") && value.endsWith(TEMPORARY_PASSWORD_SUFFIX);
 }
 
 export function getPasswordRuleError(password: string) {

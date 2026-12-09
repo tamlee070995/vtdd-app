@@ -30,7 +30,6 @@
 .searchField { position:relative;width:100%;margin-bottom:18px; }.searchField label { display:block;font-size:12px;font-weight:800;margin-bottom:8px; }
 .inputWrap { position:relative; }.inputWrap > span { position:absolute;left:14px;top:8px;font-size:28px;color:#778395;pointer-events:none; }
 .inputWrap input { display:block;width:100%;min-width:0;min-height:52px;padding:14px 12px 14px 42px;font:inherit;font-size:16px;line-height:1.4;border:1.5px solid #cbd5e1;border-radius:13px;background:#fcfdff;color:#07111f;outline:none;appearance:none;-webkit-appearance:none; }
-.inputWrap input:focus { border-color:#aa8500;box-shadow:0 0 0 3px #ffd40030; }
 .inputWrap input:disabled { background:#f1f5f9;cursor:not-allowed;color:#64748b;opacity:1;-webkit-text-fill-color:#64748b; }
 .inputWrap input::placeholder { color:#7b8798;opacity:1; }
 .suggestions { position:absolute;top:100%;left:0;right:0;margin-top:5px;max-height:300px;max-height:min(300px,45vh);max-height:min(300px,45dvh);overflow-y:auto;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch;background:#fff;border:1px solid #cbd5e1;border-radius:13px;box-shadow:0 18px 45px #07111f26;z-index:5; }

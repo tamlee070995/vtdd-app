@@ -24,7 +24,7 @@ export default function TradeinGradeInfo({ grade, descriptions }: { grade?: Trad
     {open && <dialog ref={dialog} className={styles.gradeDialog} aria-labelledby={`${id}-title`} onCancel={() => setOpen(false)} onClose={() => setOpen(false)} onClick={event => { if (event.target === event.currentTarget) setOpen(false); }}>
       <div className={styles.gradeDialogBody}><header><div><p>PHÂN LOẠI TÌNH TRẠNG MÁY</p><h2 id={`${id}-title`}>Loại {selected} là máy như thế nào?</h2></div><button type="button" aria-label="Đóng định nghĩa" onClick={() => setOpen(false)}>×</button></header>
         <div className={styles.gradeChoices} aria-label="Chọn loại cần xem">{TRADEIN_GRADES.map(value => <button type="button" key={value} aria-pressed={selected === value} onClick={() => setSelected(value)}>Loại {value}</button>)}</div>
-        {descriptions[selected] ? <p className={styles.gradeDefinition}>{descriptions[selected]}</p> : <p className={styles.gradeDefinition}>Tiêu chí Loại {selected} đang chờ cập nhật. Vui lòng đối chiếu quy trình thu cũ và kết quả kiểm tra máy trước khi báo giá.</p>}
+        {descriptions[selected] ? <p className={styles.gradeDefinition}>{descriptions[selected]}</p> : <p className={styles.gradeDefinition}>Tiêu chí Loại {selected} đang chờ cập nhật. Xin đối chiếu quy trình thu cũ và kết quả kiểm tra máy trước khi báo giá.</p>}
         <p className={styles.gradeCaution}>Phân loại theo tình trạng thực tế của máy. Khoảng giá hiển thị không thay thế kết quả kiểm tra.</p>
         <Link className={styles.gradeGuideLink} href="/p/quy-trinh-thu-cu" onClick={() => setOpen(false)}>Xem quy trình thu cũ đổi mới <span aria-hidden="true">›</span></Link>
       </div>

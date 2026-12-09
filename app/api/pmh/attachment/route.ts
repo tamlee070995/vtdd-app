@@ -1,0 +1,7 @@
+import { NextRequest,NextResponse } from "next/server";
+import { currentPmhActor } from "@/lib/pmh-auth";
+import { getPmh } from "@/lib/pmh-store";
+import { readPmhFile } from "@/lib/pmh-files";
+import { PmhError } from "@/lib/pmh-contract";
+export const runtime="nodejs",dynamic="force-dynamic";
+export async function GET(req:NextRequest){try{const actor=await currentPmhActor(req),r=getPmh(req.nextUrl.searchParams.get("id")||"",actor),slot=req.nextUrl.searchParams.get("slot"),file=slot==="new"?r.body.imeiMoiImage:r.body.images[Number(slot)-1];if(!file)throw new PmhError("Không có tập tin ở mục này.",404);const {bytes,type}=await readPmhFile(file);const extensions:Record<string,string>={"image/jpeg":"jpg","image/png":"png","image/webp":"webp","application/pdf":"pdf","audio/mpeg":"mp3","audio/mp4":"m4a","audio/wav":"wav","audio/ogg":"ogg","audio/webm":"webm"};return new NextResponse(bytes,{headers:{"Content-Type":type,"Content-Disposition":`${/^(image\/(jpeg|png|webp)|audio\/(mpeg|mp4|wav|ogg|webm))$/.test(type)?"inline":"attachment"}; filename="pmh-attachment.${extensions[type]||"bin"}"`,"Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff","Content-Security-Policy":"default-src 'none'; sandbox"}});}catch(error){return NextResponse.json({success:false,message:error instanceof PmhError?error.message:"Chưa đọc được tập tin."},{status:error instanceof PmhError?error.status:503,headers:{"Cache-Control":"private, no-store"}});}}

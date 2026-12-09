@@ -7,6 +7,7 @@ import MobileViewport from "@/components/MobileViewport";
 import NetworkStatus from "@/components/NetworkStatus";
 import CmsImageLightbox from "@/components/CmsImageLightbox";
 import FrontendErrorReporter from "@/components/FrontendErrorReporter";
+import FormValidationFeedback from "@/components/FormValidationFeedback";
 import PwaRegister from "@/components/PwaRegister";
 import AppBootSplash from "@/components/AppBootSplash";
 import AppNavigationFeedback from "@/components/AppNavigationFeedback";
@@ -105,6 +106,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <NetworkStatus />
 
         <FrontendErrorReporter />
+        <FormValidationFeedback />
         <PwaRegister />
         <AppBootSplash />
         <AppNavigationFeedback><PortalShell>{children}</PortalShell></AppNavigationFeedback>

@@ -1,8 +1,9 @@
 import { cookies } from "next/headers";
 import { NextRequest, NextResponse } from "next/server";
 import { createSignedSessionToken, verifySignedSessionToken } from "@/lib/auth-session";
-import { decryptText, isDefaultPasswordStored } from "@/lib/staff-security";
+import { decryptText, isDefaultPasswordStored, isTemporaryStaffPasswordStored } from "@/lib/staff-security";
 import { findStaffByMaNV, type StaffRow } from "@/lib/staff-store";
+import { CHECKIN_SESSION_COOKIE, CHECKIN_SESSION_PATH, FEE_SESSION_COOKIE, FEE_SESSION_PATH } from "@/lib/tool-session-cookies";
 
 export const STAFF_SESSION_COOKIE = "vtdd_staff_session";
 
@@ -79,15 +80,15 @@ function hasOldPlainPassword(staff: StaffRow) {
 }
 
 export function shouldForceStaffPasswordChange(staff: StaffRow) {
-  return isDefaultPasswordStored(staff.password) || hasOldPlainPassword(staff);
+  return isTemporaryStaffPasswordStored(staff.password) || isDefaultPasswordStored(staff.password) || hasOldPlainPassword(staff);
 }
 
-function clearCookie(res: NextResponse, name: string) {
+function clearCookie(res: NextResponse, name: string, path = "/") {
   res.cookies.set(name, "", {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
     sameSite: "lax",
-    path: "/",
+    path,
     maxAge: 0,
   });
 }
@@ -119,6 +120,8 @@ export function setStaffSessionCookies(
   });
 
   LEGACY_STAFF_IDENTITY_COOKIES.forEach((name) => clearCookie(res, name));
+  clearCookie(res, CHECKIN_SESSION_COOKIE, CHECKIN_SESSION_PATH);
+  clearCookie(res, FEE_SESSION_COOKIE, FEE_SESSION_PATH);
 }
 
 export function clearStaffSessionCookies(res: NextResponse) {

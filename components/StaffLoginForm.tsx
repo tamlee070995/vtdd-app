@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { FormEvent, useState } from "react";
 import PasswordInput from "@/components/PasswordInput";
+import { AuthArrow } from "./AuthLayout";
+import styles from "./Auth.module.css";
 
 type StaffLoginFormProps = {
   initialError?: string;
@@ -26,7 +28,7 @@ export default function StaffLoginForm({ initialError = "", next = "" }: StaffLo
     const cleanPassword = password.trim();
 
     if (!cleanMaNV || !cleanPassword) {
-      setError("Vui lòng nhập mã nhân viên và mật khẩu.");
+      setError("Xin nhập mã nhân viên và mật khẩu.");
       return;
     }
 
@@ -49,75 +51,66 @@ export default function StaffLoginForm({ initialError = "", next = "" }: StaffLo
       const data = await res.json().catch(() => null);
 
       if (!res.ok || !data?.success) {
-        setError(data?.message || "Không đăng nhập được. Vui lòng thử lại.");
+        setError(data?.message || "Không đăng nhập được. Xin thử lại.");
         setLoading(false);
         return;
       }
 
       window.location.assign(data.redirectTo || next || "/cong-cu-ho-tro");
     } catch {
-      setError("Không đăng nhập được. Vui lòng kiểm tra kết nối và thử lại.");
+      setError("Không đăng nhập được. Xin kiểm tra kết nối và thử lại.");
       setLoading(false);
     }
   }
 
   return (
-    <form className="staff-auth-form" action="/api/auth/staff-login" method="POST" noValidate onSubmit={handleSubmit}>
-      {next ? <input type="hidden" name="next" value={next} /> : null}
+    <>
+      <form action="/api/auth/staff-login" method="POST" noValidate onSubmit={handleSubmit}>
+        {next ? <input type="hidden" name="next" value={next} /> : null}
 
-      <div className="staff-auth-form-head">
-        <span>01</span>
-        <div>
-          <h2>Đăng nhập nhân viên</h2>
-          <p>Dành cho tài khoản đã được duyệt sử dụng.</p>
+        <div className={styles.field}>
+          <label htmlFor="maNV">Mã nhân viên</label>
+          <input
+            id="maNV"
+            name="maNV"
+            type="text"
+            inputMode="text"
+            placeholder=" "
+            autoComplete="username"
+            value={maNV}
+            onChange={(e) => setMaNV(e.target.value)}
+            readOnly={loading}
+            aria-disabled={loading}
+          />
         </div>
-      </div>
 
-      <label htmlFor="maNV">Mã nhân viên</label>
-      <input
-        id="maNV"
-        name="maNV"
-        type="text"
-        inputMode="text"
-        placeholder="NV12345"
-        autoComplete="username"
-        value={maNV}
-        onChange={(e) => setMaNV(e.target.value)}
-        readOnly={loading}
-        aria-disabled={loading}
-      />
-
-      <label htmlFor="password">Mật khẩu</label>
-      <PasswordInput
-        id="password"
-        name="password"
-        placeholder="Nhập mật khẩu"
-        autoComplete="current-password"
-        value={password}
-        onChange={(e) => setPassword(e.target.value)}
-        readOnly={loading}
-        aria-disabled={loading}
-      />
-
-      {error ? (
-        <div className="staff-auth-error" role="alert">
-          <b>Không đăng nhập được</b>
-          <span>{error}</span>
+        <div className={styles.field}>
+          <label htmlFor="password">Mật khẩu</label>
+          <PasswordInput
+            id="password"
+            name="password"
+            placeholder=" "
+            autoComplete="current-password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            readOnly={loading}
+            aria-disabled={loading}
+          />
         </div>
-      ) : null}
 
-      <button type="submit" disabled={loading} aria-busy={loading}>
-        {loading ? "Đang xác thực..." : "Đăng nhập hệ thống"}
-      </button>
+        {error && <p className={styles.error} role="alert">{error}</p>}
 
-      <div className="staff-auth-actions">
-        <Link href="/register" aria-disabled={loading}>
-          Tạo tài khoản
-        </Link>
+        <button className={styles.submit} type="submit" disabled={loading} aria-busy={loading}>
+          {loading ? "Đang xác thực…" : "Đăng nhập"} {loading ? <span className={styles.spinner} aria-hidden="true" /> : <AuthArrow />}
+        </button>
+      </form>
+
+      <div className={styles.links}>
+        <Link href="/" aria-disabled={loading}><span aria-hidden="true">←</span> Trang chủ</Link>
         <Link href="/forgot-password" aria-disabled={loading}>
           Quên mật khẩu
         </Link>
       </div>
-    </form>
+    </>
   );
 }

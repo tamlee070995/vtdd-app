@@ -6,6 +6,7 @@ import {
   encryptText,
   hashPassword,
   isDefaultPasswordStored,
+  isTemporaryStaffPasswordStored,
   normalizeText,
   verifyPassword,
 } from "@/lib/staff-security";
@@ -60,7 +61,7 @@ export async function POST(req: NextRequest) {
 
     if (!body) {
       return NextResponse.json(
-        { success: false, message: "Dữ liệu gửi lên không hợp lệ." },
+        { success: false, message: "Dữ liệu gởi lên không hợp lệ." },
         { status: 400 }
       );
     }
@@ -78,21 +79,21 @@ export async function POST(req: NextRequest) {
 
     if (!currentPassword) {
       return NextResponse.json(
-        { success: false, message: "Vui lòng nhập mật khẩu hiện tại để xác thực." },
+        { success: false, message: "Xin nhập mật khẩu hiện tại để xác thực." },
         { status: 400 }
       );
     }
 
     if (!question || !gmail) {
       return NextResponse.json(
-        { success: false, message: "Vui lòng nhập Gmail và câu hỏi bảo mật." },
+        { success: false, message: "Xin nhập Gmail và câu hỏi bảo mật." },
         { status: 400 }
       );
     }
 
     if (!isGmail(gmail)) {
       return NextResponse.json(
-        { success: false, message: "Vui lòng nhập đúng Gmail cá nhân, ví dụ: ten@gmail.com." },
+        { success: false, message: "Xin nhập đúng Gmail cá nhân, ví dụ: ten@gmail.com." },
         { status: 400 }
       );
     }
@@ -111,6 +112,7 @@ export async function POST(req: NextRequest) {
       !String(staff.password || "").startsWith("pwd:v1:");
     const mustChangePassword =
       currentStaff.mustChangePassword ||
+      isTemporaryStaffPasswordStored(staff.password) ||
       isDefaultPasswordStored(staff.password) ||
       hasOldPlainPassword;
     const hasSecurityQuestion = Boolean(safeDecrypt(staff.securityQuestion)) || hasConfiguredSecureValue(staff.securityQuestion);
@@ -130,7 +132,7 @@ export async function POST(req: NextRequest) {
     if (changePassword) {
       if (!newPassword || !confirmPassword) {
         return NextResponse.json(
-          { success: false, message: "Vui lòng nhập mật khẩu mới và xác nhận mật khẩu mới." },
+          { success: false, message: "Xin nhập mật khẩu mới và xác nhận mật khẩu mới." },
           { status: 400 }
         );
       }
@@ -174,7 +176,7 @@ export async function POST(req: NextRequest) {
     if (forceSetup || answer) {
       if (!answer) {
         return NextResponse.json(
-          { success: false, message: "Vui lòng nhập câu trả lời bảo mật." },
+          { success: false, message: "Xin nhập câu trả lời bảo mật." },
           { status: 400 }
         );
       }

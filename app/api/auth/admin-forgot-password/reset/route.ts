@@ -51,7 +51,7 @@ export async function POST(req: NextRequest) {
     const confirmPassword = String(form.get("confirmPassword") || "").trim();
 
     if (!maNV || !otp || !password || !confirmPassword) {
-      return redirectForgot(req, { sent: "1", maNV, error: "Vui lòng nhập đầy đủ OTP và mật khẩu mới." });
+      return redirectForgot(req, { sent: "1", maNV, error: "Xin nhập đầy đủ OTP và mật khẩu mới." });
     }
 
     const rule = checkPasswordRule(password);
@@ -83,7 +83,7 @@ export async function POST(req: NextRequest) {
     const expiresAt = parseOtpExpiresMs(staff.resetOtpExpires);
 
     if (!expiresAt || Date.now() > expiresAt) {
-      return redirectForgot(req, { sent: "1", maNV, error: "OTP đã hết hạn. Vui lòng gửi lại mã mới." });
+      return redirectForgot(req, { sent: "1", maNV, error: "OTP đã hết hạn. Xin gởi lại mã mới." });
     }
 
     const ok = verifyPassword(otp, staff.resetOtpHash);
@@ -93,9 +93,9 @@ export async function POST(req: NextRequest) {
 
     await resetStaffPasswordByOtp(staff.rowNumber, { maNV: staff.maNV, passwordHash: hashPassword(password) });
 
-    return redirectLogin(req, "Đã đặt lại mật khẩu. Vui lòng đăng nhập lại.");
+    return redirectLogin(req, "Đã đặt lại mật khẩu. Xin đăng nhập lại.");
   } catch (err: any) {
     console.error("ADMIN_FORGOT_RESET_ERROR:", err?.message || err);
-    return redirectForgot(req, { error: "Không đặt lại được mật khẩu. Vui lòng thử lại sau." });
+    return redirectForgot(req, { error: "Không đặt lại được mật khẩu. Xin thử lại sau." });
   }
 }

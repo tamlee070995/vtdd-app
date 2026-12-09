@@ -18,7 +18,7 @@ function safeProfileDisplayText(value: unknown) {
   return text.startsWith("enc:v1:") ? "" : text;
 }
 
-export default function AdminProfileButton({ required = false, mustChangePassword = false }: { required?: boolean; mustChangePassword?: boolean }) {
+export default function AdminProfileButton({ required = false, mustChangePassword = false, returnTo = "/admin", staff = false, passwordAction }: { required?: boolean; mustChangePassword?: boolean; returnTo?: string; staff?: boolean; passwordAction?: { label: string; onOpen: () => void } }) {
   const [open, setOpen] = useState(required);
   const [forceSetup, setForceSetup] = useState(required);
   const [passwordRequired, setPasswordRequired] = useState(mustChangePassword);
@@ -51,7 +51,7 @@ export default function AdminProfileButton({ required = false, mustChangePasswor
           setPasswordRequired(Boolean(data.profile?.mustChangePassword));
           if (data.profile?.mustChangePassword) setChangePassword(true);
         } else {
-          setMsg(data?.message || "Không tải được thông tin. Vui lòng tải lại trang.");
+          setMsg(data?.message || "Không tải được thông tin. Xin tải lại trang.");
         }
       } catch (reason) { if (active) { setLoadError(true); setMsg(clientErrorMessage(reason, "Không tải được thông tin.")); } }
       finally { if (active) setLoading(false); }
@@ -63,9 +63,9 @@ export default function AdminProfileButton({ required = false, mustChangePasswor
   async function saveProfile() {
     setMsg("");
     setSaved(false);
-    if (!currentPassword) { setMsg("Vui lòng nhập mật khẩu hiện tại."); return; }
-    if (!gmail || !question) { setMsg("Vui lòng nhập Gmail và câu hỏi bảo mật."); return; }
-    if (forceSetup && !answer.trim()) { setMsg("Vui lòng nhập câu trả lời bảo mật."); return; }
+    if (!currentPassword) { setMsg("Xin nhập mật khẩu hiện tại."); return; }
+    if (!gmail || !question) { setMsg("Xin nhập Gmail và câu hỏi bảo mật."); return; }
+    if (forceSetup && !answer.trim()) { setMsg("Xin nhập câu trả lời bảo mật."); return; }
     if (changePassword && (!newPassword || newPassword !== confirmPassword)) { setMsg("Mật khẩu mới chưa hợp lệ hoặc xác nhận chưa khớp."); return; }
     try {
       setSaving(true);
@@ -75,7 +75,7 @@ export default function AdminProfileButton({ required = false, mustChangePasswor
         body: JSON.stringify({ currentPassword, changePassword, newPassword: changePassword ? newPassword : "", confirmPassword: changePassword ? confirmPassword : "", question, answer, gmail }),
       });
       if (!data.success) { setMsg(data.message || "Không cập nhật được."); setSaving(false); return; }
-      if (forceSetup) { window.location.assign("/admin"); return; }
+      if (forceSetup) { window.location.assign(returnTo); return; }
       setMsg("Đã cập nhật thông tin thành công.");
       setSaved(true);
       setCurrentPassword(""); setNewPassword(""); setConfirmPassword(""); setAnswer(""); setSaving(false);
@@ -88,7 +88,7 @@ export default function AdminProfileButton({ required = false, mustChangePasswor
             {!forceSetup && <button type="button" className="admin-profile-close" aria-label="Đóng" onClick={() => setOpen(false)}>×</button>}
             <span>Bảo mật tài khoản</span>
             <h2 id="admin-profile-title">Cập nhật thông tin</h2>
-            <p>{forceSetup ? "Bạn cần hoàn tất thông tin bảo mật trước khi tiếp tục sử dụng quản trị." : "Đổi mật khẩu, Gmail nhận OTP và câu hỏi bảo mật cho tài khoản Admin / Mod."}</p>
+            <p>{staff ? forceSetup ? "Xin hoàn tất thông tin bảo mật trước khi dùng công cụ PMH." : "Đổi mật khẩu, Gmail nhận OTP và câu hỏi bảo mật của bạn." : forceSetup ? "Bạn cần hoàn tất thông tin bảo mật trước khi tiếp tục sử dụng quản trị." : "Đổi mật khẩu, Gmail nhận OTP và câu hỏi bảo mật cho tài khoản Admin / Mod."}</p>
             <form onSubmit={(event) => { event.preventDefault(); void saveProfile(); }}>
               <fieldset disabled={saving || loading} className="admin-profile-fields">
                 <label htmlFor="profile-current-password">Mật khẩu hiện tại</label>
@@ -98,18 +98,24 @@ export default function AdminProfileButton({ required = false, mustChangePasswor
                 <label htmlFor="profile-gmail">Gmail nhận OTP</label><input id="profile-gmail" type="email" value={gmail} onChange={(e) => setGmail(e.target.value)} placeholder="ten@gmail.com" required />
                 <label htmlFor="profile-question">Câu hỏi bảo mật</label><select id="profile-question" value={question} onChange={(e) => setQuestion(e.target.value)} required><option value="">Chọn câu hỏi bảo mật</option>{QUESTIONS.map((q) => <option key={q} value={q}>{q}</option>)}</select>
                 <label htmlFor="profile-answer">Câu trả lời bảo mật</label><textarea id="profile-answer" value={answer} onChange={(e) => setAnswer(e.target.value)} placeholder={forceSetup ? "Nhập câu trả lời bảo mật" : "Để trống nếu không đổi"} required={forceSetup} rows={2} />
-                <button type="submit" className="admin-profile-save" disabled={saving || loading || loadError}>{loading ? "Đang tải thông tin..." : saving ? "Đang lưu..." : forceSetup ? "Lưu và vào quản trị" : "Lưu thay đổi"}</button>
+                <button type="submit" className="admin-profile-save" disabled={saving || loading || loadError}>{loading ? "Đang tải thông tin..." : saving ? "Đang lưu..." : forceSetup ? staff ? "Lưu và vào công cụ" : "Lưu và vào quản trị" : "Lưu thay đổi"}</button>
               </fieldset>
             </form>
             {msg && <UiNotice tone={saved ? "success" : "error"} onRetry={loadError ? () => { setMsg(""); setAttempt(value => value + 1); } : undefined} busy={loading}>{msg}</UiNotice>}
-            {forceSetup && <a className="admin-profile-exit" href="/api/auth/admin-logout">Đăng xuất</a>}
+            {forceSetup && <a className="admin-profile-exit" href={staff ? "/api/auth/staff-logout" : "/api/auth/admin-logout"}>Đăng xuất</a>}
           </div>
         </section>
   );
 
   return (
     <>
-      {!required && <button type="button" className="admin-profile-top-btn" onClick={() => setOpen(true)}>Cập nhật thông tin</button>}
+      {!required && <button type="button" className={passwordAction ? undefined : "admin-profile-top-btn"} onClick={() => {
+        if (passwordAction) {
+          setChangePassword(true);
+          passwordAction.onOpen();
+        }
+        setOpen(true);
+      }}>{passwordAction?.label || "Cập nhật thông tin"}</button>}
       {open ? required ? panel : createPortal(panel, document.body) : null}
     </>
   );

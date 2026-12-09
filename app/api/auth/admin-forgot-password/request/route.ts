@@ -70,7 +70,7 @@ export async function POST(req: NextRequest) {
     const gmailInput = normalizeEmail(form.get("gmail"));
 
     if (!maNV || !gmailInput) {
-      return redirectBack(req, { error: "Vui lòng nhập mã nhân viên và Gmail đã đăng ký." });
+      return redirectBack(req, { error: "Xin nhập mã nhân viên và Gmail đã đăng ký." });
     }
 
     const staff = await findStaffByMaNV(maNV);
@@ -98,7 +98,7 @@ export async function POST(req: NextRequest) {
     const oldCount = oldDay === today ? Number(staff.resetOtpCount || 0) : 0;
 
     if (oldCount >= OTP_MAX_PER_DAY) {
-      return redirectBack(req, { error: "Tài khoản đã gửi OTP tối đa 3 lần trong ngày." });
+      return redirectBack(req, { error: "Tài khoản đã gởi OTP tối đa 3 lần trong ngày." });
     }
 
     const oldExpires = parseOtpExpiresMs(staff.resetOtpExpires);
@@ -108,7 +108,7 @@ export async function POST(req: NextRequest) {
         sent: "1",
         maNV: staff.maNV,
         retryAfterSec: String(retryAfterSec),
-        error: "Mã OTP cũ vẫn còn hiệu lực. Vui lòng chờ đủ 10 phút rồi gửi lại.",
+        error: "Mã OTP cũ vẫn còn hiệu lực. Xin chờ đủ 10 phút rồi gởi lại.",
       });
     }
 
@@ -133,10 +133,10 @@ export async function POST(req: NextRequest) {
     return redirectBack(req, {
       sent: "1",
       maNV: staff.maNV,
-      success: "Đã gửi mã OTP đến email khôi phục. Mã có hiệu lực trong 10 phút.",
+      success: "Đã gởi mã OTP đến email khôi phục. Mã có hiệu lực trong 10 phút.",
     });
   } catch (err: any) {
     console.error("ADMIN_FORGOT_OTP_ERROR:", err?.message || err);
-    return redirectBack(req, { error: `Không gửi được OTP. ${getPublicMailError(err)}` });
+    return redirectBack(req, { error: `Không gởi được OTP. ${getPublicMailError(err)}` });
   }
 }

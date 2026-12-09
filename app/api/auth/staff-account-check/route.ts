@@ -32,7 +32,7 @@ export async function POST(req: NextRequest) {
   } catch (err: any) {
     console.error("STAFF_ACCOUNT_CHECK_ERROR:", err?.message || err);
     return NextResponse.json(
-      { success: false, message: "Không kiểm tra được tài khoản. Vui lòng thử lại sau." },
+      { success: false, message: "Không kiểm tra được tài khoản. Xin thử lại sau." },
       { status: 500 }
     );
   }

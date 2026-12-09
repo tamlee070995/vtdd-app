@@ -1,0 +1,5 @@
+import {createHash,randomBytes,createCipheriv,createDecipheriv} from "node:crypto";
+function key(){const value=process.env.FIELD_ENCRYPTION_KEY||"";if(value.length<16)throw Error("PMH_BACKUP_KEY_MISSING");return createHash("sha256").update(value).digest();}
+/** Preserve every byte of historical text: do not normalize Unicode before encryption. */
+export function encryptPmhPayload(text:string){const iv=randomBytes(12),cipher=createCipheriv("aes-256-gcm",key(),iv),bytes=Buffer.concat([cipher.update(text,"utf8"),cipher.final()]);return `enc:v1:${iv.toString("hex")}:${cipher.getAuthTag().toString("hex")}:${bytes.toString("hex")}`;}
+export function decryptPmhPayload(value:string){const match=/^enc:v1:([a-f0-9]{24}):([a-f0-9]{32}):([a-f0-9]+)$/.exec(value);if(!match||match[3].length%2)throw Error("PMH_BACKUP_FORMAT_INVALID");const decipher=createDecipheriv("aes-256-gcm",key(),Buffer.from(match[1],"hex"));decipher.setAuthTag(Buffer.from(match[2],"hex"));return Buffer.concat([decipher.update(Buffer.from(match[3],"hex")),decipher.final()]).toString("utf8");}

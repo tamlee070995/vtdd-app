@@ -13,7 +13,7 @@ export function defaultGradeGuide(): TradeinGradeGuide {
 }
 export function normalizeGradeGuide(payload: Record<string, unknown>, revision: string): TradeinGradeGuide {
   const input = payload.descriptions;
-  if (!input || typeof input !== "object" || Array.isArray(input)) throw new TradeinDataError("Vui lòng nhập định nghĩa cho cả 5 loại.");
+  if (!input || typeof input !== "object" || Array.isArray(input)) throw new TradeinDataError("Xin nhập định nghĩa cho cả 5 loại.");
   const descriptions = {} as GradeDescriptions;
   for (const grade of TRADEIN_GRADES) {
     const value = (input as Record<string, unknown>)[grade];

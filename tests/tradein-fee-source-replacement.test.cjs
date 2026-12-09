@@ -1,0 +1,54 @@
+const assert=require("node:assert/strict");
+const {randomUUID}=require("node:crypto");
+const fs=require("node:fs");
+const os=require("node:os");
+const path=require("node:path");
+const {test}=require("node:test");
+const load=require("../scripts/pmh-runtime-loader.cjs");
+const {retire}=require("../deploy/vps/fee-price-retirement.cjs");
+
+test("replaces raw sources while preserving fee cases and monthly bonus exports", t=>{
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),"fee-replace-"));
+  let db;
+  t.after(()=>{db?.close();fs.rmSync(dir,{recursive:true,force:true});});
+  const snapshot=path.join(dir,"source.json");
+  const database=path.join(dir,"cases.sqlite");
+  process.env.VTDD_TRADEIN_FEE_DB=database;
+  process.env.VTDD_TRADEIN_FEE_SNAPSHOT=snapshot;
+  const {tradeinFeeDatabase}=load("lib/tradein-fee-db.ts");
+  db=tradeinFeeDatabase();
+  const {putRecord,record}=load("lib/tradein-fee-system.ts");
+  const {changeFeeDataSource,feeDataSourceForExport,feeBonusReport}=load("lib/tradein-fee-operations.ts");
+  const {lookupTradeinFeePreview}=load("lib/tradein-fee-preview.ts");
+  const {saveTradeinFeeCase,getTradeinFeeCase}=load("lib/tradein-fee-cases.ts");
+  const admin={id:"test",name:"Quản trị thử",role:"admin"};
+  const base={partner:"25264",partnerName:"Đối tác thử",oldGrade:"1",program:"123",sku:"001",newImei:"",
+    original:{base:7500000,brand:0,mwg:0},label:""};
+  const make=(imei,date,oldModel)=>({...base,imei,oldImei:imei,date,oldModel});
+  const original=make("000000010000008","2026-09-01","Máy nguồn gốc");
+  const older=make("000000020000006","2026-10-02","Máy nguồn trước");
+  const current=make("000000030000004","2026-11-03","Máy nguồn mới");
+  fs.writeFileSync(snapshot,JSON.stringify({full:true,transactions:[original],prices:[],rules:[],listPrices:[]}));
+  const put=(id,state,tx)=>putRecord("tx-source",id,{name:id,by:admin.id,state,entries:[tx]});
+  put("older","published",older);
+  put("current","draft",current);
+  putRecord("bonus","unit-price",{partner:"25264",from:"2026-09-01",to:"2026-12-01",low:5000000,high:9999999,bonus:200000,note:"",active:true});
+  const oldMonth=feeBonusReport(admin,"2026-10");
+  const fee=saveTradeinFeeCase(admin,randomUUID(),{id:"",revision:0,imei:original.imei,mode:"return",model:"",
+    grade:"1",note:"Thử lưu phí.",categoryFirst:true},[],[]);
+  assert.equal(fee.calculation.amount,7500000);
+  const sources=changeFeeDataSource(admin,{id:"current",change:"publish"});
+  assert.deepEqual(sources.map(row=>row.id),["current"]);
+  assert.equal(record("tx-source","older",db),undefined);
+  assert.throws(()=>feeDataSourceForExport(admin,"gas-source"),{status:404});
+  assert.equal(lookupTradeinFeePreview(original.imei),null);
+  assert.equal(lookupTradeinFeePreview(original.imei,fee).oldModel,original.oldModel);
+  assert.equal(getTradeinFeeCase(admin,fee.id).calculation.amount,7500000);
+  assert.equal(lookupTradeinFeePreview(current.imei).oldModel,current.oldModel);
+  assert.deepEqual(feeBonusReport(admin,"2026-10"),oldMonth);
+  assert.equal(feeBonusReport(admin,"2026-11")[0][8],200000);
+  assert.equal(changeFeeDataSource(admin,{id:"current",change:"publish"}).length,1);
+  assert.equal(retire(snapshot,true,new Date("2026-12-01T12:00:00Z"),database).originalTransactions,1);
+  assert.deepEqual(JSON.parse(fs.readFileSync(snapshot)).transactions,[]);
+  assert.equal(lookupTradeinFeePreview(original.imei,fee).oldModel,original.oldModel);
+});

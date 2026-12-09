@@ -267,7 +267,7 @@ export default function AdminDataSyncPanel() {
   async function runImport() {
     try {
       if (!file) {
-        showToast("Chưa chọn file CSV.");
+        showToast("Chưa chọn tập tin CSV.");
         return;
       }
 
@@ -349,7 +349,7 @@ export default function AdminDataSyncPanel() {
 
       if (!res.ok) {
         const data = await res.json().catch(() => null);
-        throw new Error(data?.message || "Không tải được file backup.");
+        throw new Error(data?.message || "Không tải được bản sao lưu.");
       }
 
       const blob = await res.blob();
@@ -364,14 +364,14 @@ export default function AdminDataSyncPanel() {
       setBusy("");
     } catch (err: any) {
       setBusy("");
-      showToast(err?.message || "Không tải được file backup.");
+      showToast(err?.message || "Không tải được bản sao lưu.");
     }
   }
 
   async function runBackupRestore() {
     try {
       if (!backupImportFile) {
-        showToast("Chưa chọn file backup JSON.");
+        showToast("Chưa chọn tập tin backup JSON.");
         return;
       }
 
@@ -408,7 +408,7 @@ export default function AdminDataSyncPanel() {
       <div className="sync-head">
         <div>
           <span>Đồng bộ dữ liệu</span>
-          <h3>Import / Export CSV</h3>
+          <h3>Nhập và xuất CSV</h3>
         </div>
         <div className="sync-head-actions">
           <button type="button" onClick={() => loadQuality()} disabled={busy === "quality"}>
@@ -437,7 +437,7 @@ export default function AdminDataSyncPanel() {
       <div className="sync-grid">
         <section className="sync-box">
           <div className="sync-box-title">
-            <h4>Import từ CSV</h4>
+            <h4>Nhập từ CSV</h4>
             <small>{selectedImport.desc}</small>
           </div>
 
@@ -457,7 +457,7 @@ export default function AdminDataSyncPanel() {
           </label>
 
           <label>
-            <span>File CSV</span>
+            <span>Tập tin CSV</span>
             <input
               ref={fileInputRef}
               type="file"
@@ -490,7 +490,7 @@ export default function AdminDataSyncPanel() {
                   ))}
                 </div>
               ) : (
-                <p className="sync-preview-ok">File hợp lệ, có thể import.</p>
+                <p className="sync-preview-ok">Tập tin hợp lệ, có thể nhập.</p>
               )}
               {preview.samples.length > 0 ? (
                 <div className="sync-preview-samples">
@@ -530,7 +530,7 @@ export default function AdminDataSyncPanel() {
             <small>
               {backupStatus?.exists
                 ? `Lần gần nhất: ${backupStatus.updatedAtVN || "-"} • ${formatBytes(backupStatus.bytes)}`
-                : "Chưa có file backup tự động. File sẽ được tạo theo lịch từ 06:00 và chốt lúc 23:00."}
+                : "Chưa có bản sao lưu tự động. Tập tin sẽ được tạo theo lịch từ 06:00 và chốt lúc 23:00."}
             </small>
             <div className="sync-backup-actions">
               <button
@@ -556,7 +556,7 @@ export default function AdminDataSyncPanel() {
             {backupStatus?.lastError ? <em>{backupStatus.lastError}</em> : null}
             <div className="sync-backup-restore">
               <label>
-                <span>Import lại file backup JSON</span>
+                <span>Phục hồi từ bản sao JSON</span>
                 <input
                   ref={backupFileInputRef}
                   type="file"
@@ -570,9 +570,9 @@ export default function AdminDataSyncPanel() {
                 onClick={runBackupRestore}
                 disabled={busy === "backup-restore" || !backupImportFile}
               >
-                {busy === "backup-restore" ? "Đang khôi phục..." : "Import backup JSON"}
+                {busy === "backup-restore" ? "Đang khôi phục..." : "Phục hồi bản sao JSON"}
               </button>
-              <small>Thao tác này sẽ thay dữ liệu hiện tại bằng dữ liệu trong file backup.</small>
+              <small>Thao tác này sẽ thay dữ liệu hiện tại bằng dữ liệu trong bản sao lưu.</small>
             </div>
             {backupStatus?.history?.length ? (
               <div className="sync-backup-history">

@@ -1,14 +1,7 @@
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
-const fs = require('node:fs');
-const path = require('node:path');
-const ts = require('typescript');
-const source = ts.transpileModule(fs.readFileSync(path.resolve(__dirname, '../lib/tradein-pricing.ts'), 'utf8'), {
-  compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
-}).outputText;
-const loaded = { exports: {} };
-new Function('module', 'exports', source)(loaded, loaded.exports);
-const { parseTradeinSheets, calculateTradeinSupport, calculateTradeinQuote, formatTradeinRange, tradeinMatches } = loaded.exports;
+const load = require('../scripts/pmh-runtime-loader.cjs');
+const { parseTradeinSheets, calculateTradeinSupport, calculateTradeinQuote, formatTradeinRange, tradeinMatches } = load('lib/tradein-pricing.ts');
 
 const newHeader = ['hang', 'tensanphamdoilen', 'tiletrogia', 'tiletrogiaApple', 'muctrogia', 'nganhhangmaydoilen', 'minmuctrogia', 'minmuctrogiaApple'];
 const oldHeader = ['Hãng', 'Model', 'Bộ nhớ', 'Loại 1', '', 'Loại 2', '', 'Loại 3', '', 'Loại 4', '', 'Loại 5', '', 'nganhhangmaythuvao', 'LOAI 1 MWG', 'LOAI 2 MWG'];
@@ -70,9 +63,11 @@ test('percentage and formatted currency imports retain the intended numeric valu
   const row = [...newRow]; row[2] = '15%'; row[3] = '0,2'; row[4] = '3.000.000 ₫';
   const product = parse([row]).newProducts[0];
   assert.equal(product.rate, 0.15); assert.equal(product.appleRate, 0.2); assert.equal(product.maxSupport, 3_000_000);
+  const endpoint = [...oldRow]; endpoint[12] = '260,000';
+  assert.equal(parse(undefined, [endpoint]).oldProducts[0].ranges[5].min, 260_000);
 });
 test('invalid prices, conflicting duplicate models and conflicting floors block the replacement', () => {
-  for (const value of [-100, '#N/A', 'giá 300000', 12.5]) {
+  for (const value of [-100, '#N/A', 'giá 300000', 12.5, '260000.5', '260..000']) {
     const row = [...oldRow]; row[3] = value;
     assert.throws(() => parse(undefined, [row]), /giá không hợp lệ/);
   }

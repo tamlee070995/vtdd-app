@@ -37,7 +37,7 @@ export default function OtpCountdown({ seconds = 600 }: { seconds?: number }) {
         <b>{formatLeft(left)}</b>
       </div>
       <i><em style={{ width: `${percent}%` }} /></i>
-      <p>{left > 0 ? "Không chia sẻ mã OTP cho bất kỳ ai." : "Mã OTP đã hết hạn. Vui lòng gửi lại mã mới."}</p>
+      <p>{left > 0 ? "Không chia sẻ mã OTP cho bất kỳ ai." : "Mã OTP đã hết hạn. Xin gởi lại mã mới."}</p>
     </section>
   );
 }

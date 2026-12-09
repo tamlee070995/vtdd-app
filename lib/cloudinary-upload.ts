@@ -41,11 +41,11 @@ export async function uploadDataUrlToCloudinary(dataUrl: string, options?: { fol
   const isAudio = data.startsWith("data:audio/") || data.startsWith("data:application/octet-stream");
 
   if (!isImage && !isAudio) {
-    throw new Error("Chỉ hỗ trợ upload ảnh hoặc file ghi âm.");
+    throw new Error("Chỉ hỗ trợ upload ảnh hoặc tập tin ghi âm.");
   }
 
   if (data.length > (isAudio ? 25_000_000 : 8_000_000)) {
-    throw new Error(isAudio ? "File ghi âm quá lớn. Vui lòng chọn file nhỏ hơn." : "Ảnh quá lớn. Vui lòng nén hoặc chọn ảnh nhỏ hơn.");
+    throw new Error(isAudio ? "Tập tin ghi âm quá lớn. Xin chọn tập tin nhỏ hơn." : "Ảnh quá lớn. Xin nén hoặc chọn ảnh nhỏ hơn.");
   }
 
   const { cloudName, apiKey, apiSecret, folder } = getCloudinaryEnv();

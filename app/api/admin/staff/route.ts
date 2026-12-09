@@ -18,6 +18,7 @@ import { getPublicMailError, sendStaffActivatedMail, sendStaffDeletedMail } from
 import { isSameOriginRequest } from "@/lib/request-origin";
 import { createManagedStaff, previewStaffDeletion, deletePreviewedStaff, StaffManagementError } from "@/lib/staff-management-store";
 import { appendAdminAudit } from "@/lib/system-store";
+import { checkinEnabled } from "@/lib/checkin-mode";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -233,7 +234,7 @@ export async function POST(req: NextRequest) {
       const adminPassword = String(body.adminPassword || "").trim();
       if (!adminPassword) {
         return NextResponse.json(
-          { success: false, message: "Vui lòng nhập mật khẩu Admin để xác nhận thao tác Standby hàng loạt." },
+          { success: false, message: "Xin nhập mật khẩu Admin để xác nhận thao tác Standby hàng loạt." },
           { status: 400 }
         );
       }
@@ -246,14 +247,14 @@ export async function POST(req: NextRequest) {
         String(currentAdmin.status || "").trim().toLowerCase() !== "active"
       ) {
         return NextResponse.json(
-          { success: false, message: "Tài khoản Admin hiện tại không còn hợp lệ. Vui lòng đăng nhập lại." },
+          { success: false, message: "Tài khoản Admin hiện tại không còn hợp lệ. Xin đăng nhập lại." },
           { status: 403 }
         );
       }
 
       if (!verifyPassword(adminPassword, currentAdmin.password)) {
         return NextResponse.json(
-          { success: false, message: "Mật khẩu Admin không đúng. Vui lòng kiểm tra lại." },
+          { success: false, message: "Mật khẩu Admin không đúng. Xin kiểm tra lại." },
           { status: 401 }
         );
       }
@@ -265,7 +266,7 @@ export async function POST(req: NextRequest) {
         : [];
 
       if (roles.length === 0) {
-        return NextResponse.json({ success: false, message: "Vui lòng chọn cấp bậc cần chuyển Standby." }, { status: 400 });
+        return NextResponse.json({ success: false, message: "Xin chọn cấp bậc cần chuyển Standby." }, { status: 400 });
       }
 
       const result = await bulkStandbyStaffByPermission(roles);
@@ -283,7 +284,7 @@ export async function POST(req: NextRequest) {
     if (action === "STANDBY_IMPORT") {
       if (!(await isFullAdmin(admin))) {
         return NextResponse.json(
-          { success: false, message: "Chỉ Admin mới được import file Standby nhân viên." },
+          { success: false, message: "Chỉ Admin mới được import tập tin Standby nhân viên." },
           { status: 403 }
         );
       }
@@ -299,7 +300,7 @@ export async function POST(req: NextRequest) {
         : [];
 
       if (codes.length === 0) {
-        return NextResponse.json({ success: false, message: "File import chưa có mã nhân viên hợp lệ." }, { status: 400 });
+        return NextResponse.json({ success: false, message: "Tập tin vừa nhập chưa có mã nhân viên hợp lệ." }, { status: 400 });
       }
 
       if (codes.length > 5000) {
@@ -315,7 +316,7 @@ export async function POST(req: NextRequest) {
         result.alreadyStandby.length ? `${result.alreadyStandby.length} tài khoản đã Standby sẵn` : "",
         result.skippedAdmin.length ? `${result.skippedAdmin.length} tài khoản Admin được bỏ qua` : "",
         result.missing.length ? `${result.missing.length} mã không tồn tại` : "",
-        result.duplicates.length ? `${result.duplicates.length} dòng trùng trong file` : "",
+        result.duplicates.length ? `${result.duplicates.length} dòng trùng trong tập tin` : "",
       ].filter(Boolean);
 
       return NextResponse.json({
@@ -360,7 +361,18 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ success: true, message });
     }
 
-    if (action === "UPDATE_CHECKIN_ACCESS") return NextResponse.json({success:false,message:"Công cụ Check-in đã ngừng sử dụng."},{status:410});
+    if (action === "UPDATE_CHECKIN_ACCESS") {
+      if (!checkinEnabled() || !(await isFullAdmin(admin))) {
+        return NextResponse.json({ success: false, message: "Chỉ Admin được cấp quyền Check-in khi công cụ đang mở." }, { status: 403 });
+      }
+      if (typeof body.enabled !== "boolean" || normalizePermission(target.permission) === "admin") {
+        return NextResponse.json({ success: false, message: "Xin chọn tài khoản nhân viên và quyền Check-in hợp lệ." }, { status: 400 });
+      }
+      await updateStaffCheckinToolAccess(target.rowNumber, { maNV: target.maNV, enabled: body.enabled });
+      const message = `${body.enabled ? "Đã cấp" : "Đã thu hồi"} quyền Check-in của NV ${target.maNV}.`;
+      await appendAdminAudit({admin:admin!.maNV,action:"UPDATE_CHECKIN_ACCESS",target:target.maNV,note:message}).catch(()=>undefined);
+      return NextResponse.json({success:true,message});
+    }
 
     if (action === "ACTIVE") {
       if (!canRunAction(admin, "staff-manage")) {
@@ -382,7 +394,7 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({
           success: true,
           mailSent: false,
-          message: `Đã Active tài khoản NV ${target.maNV}, nhưng tài khoản chưa có Gmail hợp lệ để gửi thông báo.`,
+          message: `Đã Active tài khoản NV ${target.maNV}, nhưng tài khoản chưa có Gmail hợp lệ để gởi thông báo.`,
         });
       }
 
@@ -398,8 +410,8 @@ export async function POST(req: NextRequest) {
           success: true,
           mailSent: true,
           message: wasAlreadyActive
-            ? `Đã gửi lại Gmail thông báo Active cho NV ${target.maNV} đến ${maskEmail(gmail)}.`
-            : `Đã Active tài khoản NV ${target.maNV} và gửi Gmail thông báo đến ${maskEmail(gmail)}.`,
+            ? `Đã gởi lại Gmail thông báo Active cho NV ${target.maNV} đến ${maskEmail(gmail)}.`
+            : `Đã Active tài khoản NV ${target.maNV} và gởi Gmail thông báo đến ${maskEmail(gmail)}.`,
         });
       } catch (mailErr: any) {
         console.error("SEND_STAFF_ACTIVATED_MAIL_ERROR:", {
@@ -410,7 +422,7 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({
           success: true,
           mailSent: false,
-          message: `Đã Active tài khoản NV ${target.maNV}, nhưng chưa gửi được Gmail thông báo. ${getPublicMailError(mailErr)}`,
+          message: `Đã Active tài khoản NV ${target.maNV}, nhưng chưa gởi được Gmail thông báo. ${getPublicMailError(mailErr)}`,
         });
       }
     }
@@ -430,7 +442,7 @@ export async function POST(req: NextRequest) {
     if (action === "RESET_SECURITY") {
       if (!(await isFullAdmin(admin)) && !canRunAction(admin, "staff-security")) {
         return NextResponse.json(
-          { success: false, message: "Không có quyền reset bảo mật tài khoản." },
+          { success: false, message: "Không có quyền đặt lại bảo mật tài khoản." },
           { status: 403 }
         );
       }
@@ -438,14 +450,14 @@ export async function POST(req: NextRequest) {
       const guard = denyModTouchingAdmin(admin, target);
       if (guard) return guard;
 
-      const defaultPassword = process.env.DEFAULT_STAFF_PASSWORD || "123123";
-      const passwordHash = hashPassword(defaultPassword);
-      await adminResetStaffSecurity(target.rowNumber, { maNV: target.maNV, passwordHash });
+      const password = process.env.DEFAULT_STAFF_PASSWORD || "123123";
+      await adminResetStaffSecurity(target.rowNumber, { maNV: target.maNV, passwordHash: hashPassword(password) });
 
       return NextResponse.json({
         success: true,
-        message: `Đã reset bảo mật NV ${target.maNV}. Nhân viên cần đăng nhập và thiết lập lại bảo mật.`,
-      });
+        temporaryPassword: password,
+        message: `Đã đặt lại mật khẩu và thông tin bảo mật của NV ${target.maNV}. Nhân viên cần đăng nhập bằng mật khẩu tạm, đổi mật khẩu và thiết lập lại bảo mật.`,
+      }, { headers: { "Cache-Control": "private, no-store" } });
     }
 
     if (action === "RESET_OTP_COUNT") {
@@ -477,14 +489,14 @@ export async function POST(req: NextRequest) {
         String(body.deleteMailTitle || "").trim() || "Thông báo tài khoản đã bị xóa";
       const deleteMailMessage =
         String(body.deleteMailMessage || "").trim() ||
-        "Tài khoản của bạn đã được Admin xóa khỏi hệ thống. Nếu cần hỗ trợ, vui lòng liên hệ quản trị viên.";
+        "Tài khoản của bạn đã được Admin xóa khỏi hệ thống. Nếu cần hỗ trợ, xin liên hệ quản trị viên.";
       let mailResultMessage = "";
 
       if (notifyDeleteStaff) {
         const gmail = getStaffNotificationEmail(target);
 
         if (!gmail) {
-          mailResultMessage = " Tài khoản chưa có Gmail hợp lệ nên không gửi được mail thông báo.";
+          mailResultMessage = " Tài khoản chưa có Gmail hợp lệ nên không gởi được mail thông báo.";
         } else {
           try {
             await sendStaffDeletedMail({
@@ -494,13 +506,13 @@ export async function POST(req: NextRequest) {
               title: deleteMailTitle,
               message: deleteMailMessage,
             });
-            mailResultMessage = ` Đã gửi mail thông báo đến ${maskEmail(gmail)}.`;
+            mailResultMessage = ` Đã gởi mail thông báo đến ${maskEmail(gmail)}.`;
           } catch (mailErr: any) {
             console.error("SEND_STAFF_DELETED_MAIL_ERROR:", {
               maNV: target.maNV,
               message: mailErr?.message || mailErr,
             });
-            mailResultMessage = ` Chưa gửi được mail thông báo. ${getPublicMailError(mailErr)}`;
+            mailResultMessage = ` Chưa gởi được mail thông báo. ${getPublicMailError(mailErr)}`;
           }
         }
       }

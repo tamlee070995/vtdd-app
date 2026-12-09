@@ -14,7 +14,7 @@
 .tool label { display: block; font-size: 14px; font-weight: 700; margin-bottom: 8px; }
 .tool :is(input, select, textarea) { box-sizing: border-box; width: 100%; min-width: 0; border: 1px solid #ccd7e7; border-radius: 11px; background: #fff; color: #07111f; padding: 12px; font: inherit; font-size: 16px; }
 .generator select { max-width: 390px; }
-.tool :is(input, select, textarea, button):focus-visible { outline: 3px solid #e7b600; outline-offset: 3px; }
+.tool button:focus-visible { outline: 3px solid #e7b600; outline-offset: 3px; }
 .syntax, .hint { font-size: 13px; line-height: 1.6; color: #596c85; margin: 10px 0 0; }
 .hint { grid-column: 1 / -1; }
 .primary, .secondary, .danger { font: inherit; font-size: 14px; font-weight: 700; border-radius: 11px; padding: 11px 16px; min-height: 44px; cursor: pointer; }
@@ -36,7 +36,7 @@
 .brandLockChoices { display:grid;grid-template-columns:minmax(0,1fr);margin:0 0 20px; }
 .tool .brandLockChoices label { display:flex;align-items:center;justify-content:space-between;gap:16px;margin:0;padding:16px 0;border-bottom:1px solid #d9e2ef;line-height:1.5;cursor:pointer; }
 .tool .brandLockChoices input { width:19px;min-width:19px;height:19px;margin:0;padding:0;accent-color:#946000; }
-.tool .brandDrawer :is(input,button):focus-visible { outline:2px solid #b58b00;outline-offset:2px; }
+.tool .brandDrawer button:focus-visible { outline:2px solid #b58b00;outline-offset:2px; }
 .brandLockChoices small { display:block;margin-top:3px;font-size:12px;color:#64748b;font-weight:400; }
 .result { padding: 22px; background: #fff9d9; border: 1px solid #e6c735; border-radius: 18px; }
 .result > div { min-width: 0; flex: 1; }
@@ -65,7 +65,6 @@
 .dialog::backdrop { background: rgba(7,17,31,.6); }
 .dialog h2 { font-size: 23px; margin: 0 0 14px; }
 .tool .dialog label { display: grid; gap: 10px; margin-bottom: 16px; line-height: 1.5; }
-.tool .dialog :is(input, select, textarea):focus-visible { outline: 2px solid #e7b600; outline-offset: -2px; border-color: #e7b600; box-shadow: none; }
 .dialog p { font-size: 14px; line-height: 1.6; color: #596c85; }
 .dialog textarea { min-height: 100px; resize: vertical; }
 .dialogActions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 18px; }

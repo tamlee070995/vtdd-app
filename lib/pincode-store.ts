@@ -1335,14 +1335,14 @@ export async function createPincodeRequest(data: {
 
   if (flow === "ChienGia") {
     if (!modelCuInput || !(await isValidOldModel(modelCuInput))) {
-      throw new Error("Vui lòng chọn máy cũ trong danh sách Data_Cu / Data_Cu_Tablet.");
+      throw new Error("Xin chọn máy cũ trong danh sách Data_Cu / Data_Cu_Tablet.");
     }
   } else if (!modelCuInput || !clean(data.oldRamRom)) {
-    throw new Error("Vui lòng nhập model máy cũ và chọn RAM/ROM.");
+    throw new Error("Xin nhập model máy cũ và chọn RAM/ROM.");
   }
 
   if (!deviceCategory) {
-    throw new Error("Vui lòng chọn ngành hàng máy cũ.");
+    throw new Error("Xin chọn ngành hàng máy cũ.");
   }
 
   if (!modelMoi || !(await isValidNewModelForCategory(deviceCategory, modelMoi))) {
@@ -1352,7 +1352,7 @@ export async function createPincodeRequest(data: {
   const imageUrls = Array.from({ length: 6 }, (_, index) => clean(data.imageUrls?.[index]));
   const requiredFileCount = flow === "ChienGia" ? 5 : 6;
   if (imageUrls.slice(0, requiredFileCount).some((url) => !url)) {
-    throw new Error(`Vui lòng tải đủ ${requiredFileCount} file hồ sơ theo đúng từng ô yêu cầu.`);
+    throw new Error(`Xin tải đủ ${requiredFileCount} tập tin hồ sơ theo đúng từng ô yêu cầu.`);
   }
 
   const timestamp = nowVN();
@@ -1436,7 +1436,7 @@ export async function createPincodeRequest(data: {
           success: true,
           recovered: false,
           request,
-          message: "Đã gửi hồ sơ thẩm định PMH.",
+          message: "Đã gởi hồ sơ thẩm định PMH.",
         };
       });
     } catch (err: any) {
@@ -1534,7 +1534,7 @@ export async function createPincodeRequest(data: {
       success: true,
       recovered: false,
       request,
-      message: "Đã gửi hồ sơ thẩm định PMH.",
+      message: "Đã gởi hồ sơ thẩm định PMH.",
     };
   });
 }
@@ -1735,7 +1735,7 @@ export async function approvePincodeRequest(data: {
         );
 
         if (!Array.isArray(claimed) || claimed.length === 0) {
-          throw new Error("Mã PMH vừa được người khác sử dụng, vui lòng thử lại.");
+          throw new Error("Mã PMH vừa được người khác sử dụng, xin thử lại.");
         }
 
         try {
@@ -1883,7 +1883,7 @@ export async function rejectPincodeRequest(data: {
 
       const status: PincodeStatus = data.soft ? "Rejected_Soft" : "Rejected_Hard";
       const slots = normalizePincodeImageSlots(data.imageSlots, request.flow);
-      if (data.soft && slots.length === 0) throw new Error("Vui lòng chọn ít nhất 1 file cần chụp lại.");
+      if (data.soft && slots.length === 0) throw new Error("Xin chọn ít nhất 1 tập tin cần chụp lại.");
       const reasonText = clean(data.reason) || "Admin từ chối hồ sơ.";
       const storedReason = data.soft && slots.length > 0
         ? `[CHUP_LAI_ANH:${slots.join(",")}]\n${reasonText}`
@@ -1916,7 +1916,7 @@ export async function rejectPincodeRequest(data: {
 
     const status: PincodeStatus = data.soft ? "Rejected_Soft" : "Rejected_Hard";
     const slots = normalizePincodeImageSlots(data.imageSlots, request.flow);
-    if (data.soft && slots.length === 0) throw new Error("Vui lòng chọn ít nhất 1 file cần chụp lại.");
+    if (data.soft && slots.length === 0) throw new Error("Xin chọn ít nhất 1 tập tin cần chụp lại.");
     const reasonText = clean(data.reason) || "Admin từ chối hồ sơ.";
     const storedReason = data.soft && slots.length > 0
       ? `[CHUP_LAI_ANH:${slots.join(",")}]\n${reasonText}`
@@ -2087,7 +2087,7 @@ export async function updatePincodeRequestImages(data: {
       const imageUrls = Array.from({ length: 6 }, (_, index) => clean(data.imageUrls[index]));
       const requiredFileCount = request.flow === "ChienGia" ? 5 : 6;
       if (imageUrls.slice(0, requiredFileCount).some((url) => !url)) {
-        throw new Error(`Vui lòng bổ sung đủ ${requiredFileCount} file hồ sơ.`);
+        throw new Error(`Xin bổ sung đủ ${requiredFileCount} tập tin hồ sơ.`);
       }
 
       await updateDbPincodeRequest(
@@ -2119,7 +2119,7 @@ export async function updatePincodeRequestImages(data: {
     const imageUrls = Array.from({ length: 6 }, (_, index) => clean(data.imageUrls[index]));
     const requiredFileCount = request.flow === "ChienGia" ? 5 : 6;
     if (imageUrls.slice(0, requiredFileCount).some((url) => !url)) {
-      throw new Error(`Vui lòng bổ sung đủ ${requiredFileCount} file hồ sơ.`);
+      throw new Error(`Xin bổ sung đủ ${requiredFileCount} tập tin hồ sơ.`);
     }
 
     const sheets = await getSheetsClient();
