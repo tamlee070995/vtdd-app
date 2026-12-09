@@ -6,6 +6,7 @@ import { useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } 
 import { cleanPmhImeiInput, normalizePmhRamRom, PMH_IMEI_LENGTH, validatePmhImei, type PmhEntryView } from "@/lib/pmh-contract";
 import { TRADEIN_GROUP_PATH } from "@/lib/portal-navigation";
 import styles from "./PmhWorkspace.module.css";
+import PmhImeiScanner from "./PmhImeiScanner";
 
 const menu = [
   { view: "issued", title: "Xem lại PMH đã cấp", detail: "Tra theo IMEI máy cũ để xem lại phiếu mua hàng.", icon: "history", action: "Xem lại" },
@@ -142,9 +143,10 @@ export function PmhImeiInput({ label, value, onValue, historical = false, additi
 }) {
   const id = useId();
   const error = value ? pmhImeiError(value, historical)||additionalError : "";
-  return <label className={styles.field}>
-    {label}
-    <input autoComplete="off" inputMode="numeric" maxLength={PMH_IMEI_LENGTH} pattern={`[0-9]{${PMH_IMEI_LENGTH}}`} value={value} required
+  return <div className={styles.field}>
+    <label htmlFor={`${id}-input`}>{label}</label>
+    <div className={styles.imeiRow}>
+    <input id={`${id}-input`} autoComplete="off" inputMode="numeric" maxLength={PMH_IMEI_LENGTH} pattern={`[0-9]{${PMH_IMEI_LENGTH}}`} value={value} required
       aria-invalid={Boolean(error)} aria-describedby={id} onChange={event => onValue(cleanPmhImeiInput(event.target.value))}
       onPaste={event=>{
         event.preventDefault();
@@ -155,8 +157,10 @@ export function PmhImeiInput({ label, value, onValue, historical = false, additi
         input.setRangeText(digits,start,end,"end");
         onValue(input.value);
       }}/>
+    <PmhImeiScanner label={label} onValue={value => onValue(cleanPmhImeiInput(value))}/>
+    </div>
     <small id={id} role="status">{error || (value.length === PMH_IMEI_LENGTH ? "Số kiểm tra Luhn đúng." : "Nhập đủ 15 số IMEI.")}</small>
-  </label>;
+  </div>;
 }
 
 export function PmhPhotoCard({ number, label, file, accept, disabled, needsSample, onPick, onSample }: {

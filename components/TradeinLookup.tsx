@@ -12,7 +12,9 @@ import styles from "./Tradein.module.css";
 import { suggestTradeinProducts } from "@/lib/tradein-search";
 import UiNotice from "./UiNotice";
 import TradeinGradeInfo from "./TradeinGradeInfo";
-import { rememberTradeinLookup } from "@/lib/portal-recent-lookups";
+import { parsePinnedLookups, pinnedLookupsSnapshot, prunePinnedLookups, rememberTradeinLookup, subscribeToRecentLookups, togglePinnedLookup } from "@/lib/portal-recent-lookups";
+import { parseTradeinCompareIds, TRADEIN_COMPARE_LIMIT } from "@/lib/tradein-quote-calc";
+import TradeinTopUp from "./TradeinTopUp";
 
 type SearchProduct = { id: string; brand: string; model: string; storage?: string };
 const priceNumber = new Intl.NumberFormat("vi-VN");
@@ -84,14 +86,21 @@ function subscribeToLookupUrl(onChange: () => void) {
 export default function TradeinLookup() {
   const { data, gradeGuide, status, loading, error, refreshReason, retry } = useTradeinPage();
   const search = useSyncExternalStore(subscribeToLookupUrl, () => window.location.search, () => "");
-  const params = new URLSearchParams(search);
+  const params = useMemo(() => new URLSearchParams(search), [search]);
   const [oldSelection, setOld] = useState<OldTradeinProduct | null>();
-  const [newSelection, setNext] = useState<NewTradeinProduct | null>();
+  const [newSelection, setNexts] = useState<NewTradeinProduct[]>();
   const old = oldSelection === undefined ? data?.oldProducts.find(product => product.id === params.get("model")) ?? null : oldSelection;
-  const next = newSelection === undefined ? data?.newProducts.find(product => product.id === params.get("doi-len")) ?? null : newSelection;
+  const nexts = useMemo(() => newSelection ?? (data ? parseTradeinCompareIds(params.get("doi-len"), data.newProducts.map(product => product.id))
+    .map(id => data.newProducts.find(product => product.id === id)!) : []), [newSelection, data, params]);
+  const next = nexts[0] ?? null;
+  const addNext = (product: NewTradeinProduct) => setNexts([...nexts.filter(item => item.id !== product.id), product].slice(0, TRADEIN_COMPARE_LIMIT));
+  const removeNext = (id: string) => setNexts(nexts.filter(item => item.id !== id));
+  const nextChoices = useMemo(() => data ? data.newProducts.filter(product => !nexts.some(item => item.id === product.id)) : [], [data, nexts]);
   useEffect(() => {
     if (old && !status?.locked && !refreshReason) rememberTradeinLookup(old, next?.id);
   }, [old, next, status?.locked, refreshReason]);
+  const pinnedIds = parsePinnedLookups(useSyncExternalStore(subscribeToRecentLookups, pinnedLookupsSnapshot, () => "")).map(item => item.id);
+  useEffect(() => { if (data) prunePinnedLookups(data.oldProducts.map(product => product.id)); }, [data]);
   const updatedAt = data ? new Date(data.syncedAt).toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh", hour12: false }) : "";
   return <><main data-portal-page className={styles.page} inert={Boolean(refreshReason)}>
     <header data-page-header className={`${styles.topbar} ui-topbar`}><Link className={styles.brand} href="/" aria-label="Viễn Thông Di Động — Trang chủ">
@@ -110,8 +119,11 @@ export default function TradeinLookup() {
       {data ? <div className={styles.steps} aria-busy={loading}>
         <section className={styles.step} aria-labelledby="old-heading"><div className={styles.stepHeading}><span className={styles.stepNumber}>01</span><div><p>MÁY ĐANG SỬ DỤNG</p><h2 id="old-heading">Tra giá máy cũ</h2></div><TradeinGradeInfo descriptions={gradeGuide} /></div>
           <ProductSearch key={`old-${data.version}`} label="Tìm máy cũ" placeholder="Nhập tên máy, hãng hoặc dung lượng…" products={data.oldProducts} selected={old} disabled={loading}
-            onSelect={product => { setOld(product); setNext(null); }} onClear={() => { setOld(null); setNext(null); }} />
-          {old ? <div aria-live="polite"><div className={styles.resultsHeading}><h3>Giá thu theo tình trạng máy</h3><span>Đơn vị: đ</span></div>
+            onSelect={product => { setOld(product); setNexts([]); }} onClear={() => { setOld(null); setNexts([]); }} />
+          {old ? <div aria-live="polite"><div className={styles.resultsHeading}><h3>Giá thu theo tình trạng máy</h3>
+            <button type="button" className={styles.pinButton} aria-pressed={pinnedIds.includes(old.id)} onClick={() => togglePinnedLookup(old)}>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill={pinnedIds.includes(old.id) ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>
+              {pinnedIds.includes(old.id) ? "Đã ghim" : "Ghim máy"}</button><span>Đơn vị: đ</span></div>
             <div className={styles.priceGrid}>{TRADEIN_GRADES.map(grade => <article className={styles.priceCard} key={grade} aria-label={`Giá thu Loại ${grade}`}>
               <TradeinGradeInfo grade={grade} descriptions={gradeGuide} /><strong><RangeValue range={old.ranges[grade]} /></strong>
             </article>)}</div>
@@ -119,17 +131,23 @@ export default function TradeinLookup() {
             <a className={styles.nextStep} href="#may-moi">Tiếp: chọn máy mới để xem trợ giá <span aria-hidden="true">↓</span></a>
           </div> : <p className={styles.searchHint}>Tìm model và dung lượng máy để xem giá thu Loại 1–5.</p>}
         </section>
-        <section id="may-moi" className={`${styles.step} ${!old ? styles.pendingStep : ""}`} aria-labelledby="new-heading"><div className={styles.stepHeading}><span className={styles.stepNumber}>02</span><div><p>MÁY MUỐN ĐỔI LÊN</p><h2 id="new-heading">Xem trợ giá lên đời</h2></div><span className={styles.stepTag}>{next ? "Đã chọn máy mới" : "Chọn thêm máy mới"}</span></div>
-          <ProductSearch key={`new-${data.version}-${old?.id || "none"}`} label="Tìm máy mới" placeholder={old ? "Nhập tên máy mới muốn đổi lên…" : "Chọn máy cũ ở bước 1 trước"} products={data.newProducts} selected={next} disabled={!old || loading}
-            onSelect={setNext} onClear={() => setNext(null)} />
-          {old && next ? <div aria-live="polite"><div className={styles.resultsHeading}><h3>Giá thu + trợ giá theo tình trạng</h3><span>Đơn vị: đ</span></div><div className={styles.quoteGrid}>{TRADEIN_GRADES.map(grade => {
+        <section id="may-moi" className={`${styles.step} ${!old ? styles.pendingStep : ""}`} aria-labelledby="new-heading"><div className={styles.stepHeading}><span className={styles.stepNumber}>02</span><div><p>MÁY MUỐN ĐỔI LÊN</p><h2 id="new-heading">Xem trợ giá lên đời</h2></div><span className={styles.stepTag}>{nexts.length > 1 ? `So sánh ${nexts.length} máy` : next ? "Đã chọn máy mới" : "Chọn thêm máy mới"}</span></div>
+          {nexts.length ? <ul className={styles.chosenList} aria-label="Máy mới đã chọn">{nexts.map((product, index) => <li key={product.id}>
+            <span className={styles.chosenIndex} aria-hidden="true">{index + 1}</span><span><b>{product.model}</b><small>{product.brand}</small></span>
+            <button type="button" onClick={() => removeNext(product.id)} aria-label={`Bỏ ${product.model}`}>Bỏ</button>
+          </li>)}</ul> : null}
+          {nexts.length < TRADEIN_COMPARE_LIMIT ? <ProductSearch key={`new-${data.version}-${old?.id || "none"}-${nexts.length}`} label={nexts.length ? `Thêm máy để so sánh (tối đa ${TRADEIN_COMPARE_LIMIT})` : "Tìm máy mới"} placeholder={old ? (nexts.length ? "Nhập tên máy mới khác…" : "Nhập tên máy mới muốn đổi lên…") : "Chọn máy cũ ở bước 1 trước"} products={nextChoices} selected={null} disabled={!old || loading}
+            onSelect={addNext} onClear={() => {}} /> : <p className={styles.searchHint}>Đã chọn đủ {TRADEIN_COMPARE_LIMIT} máy. Bỏ bớt một máy để chọn máy khác.</p>}
+          {old && next && nexts.length === 1 ? <div aria-live="polite"><div className={styles.resultsHeading}><h3>Giá thu + trợ giá theo tình trạng</h3><span>Đơn vị: đ</span></div><div className={styles.quoteGrid}>{TRADEIN_GRADES.map(grade => {
             const quote = calculateTradeinQuote(old, next, grade);
             return <article className={styles.quoteCard} key={grade} aria-label={`Giá thu và trợ giá Loại ${grade}`}><TradeinGradeInfo grade={grade} descriptions={gradeGuide} />
               <div className={styles.oldValue}><small>Giá thu máy cũ</small><b><RangeValue range={old.ranges[grade]} /></b></div>
               <div className={styles.support}><small>Trợ giá lên đời</small><b>{quote ? <RangeValue range={quote.support} allowZero /> : "—"}</b></div>
               <div className={styles.total}><small>Tổng giá thu + trợ giá</small><strong>{quote ? <RangeValue range={quote.total} /> : "Chưa đủ dữ liệu"}</strong></div>
             </article>;
-          })}</div></div> : <div className={styles.emptyQuote}><span aria-hidden="true">↗</span><p>{old ? "Chọn máy mới để xem trợ giá và tổng giá trị thu đổi cho cả 5 loại." : "Bắt đầu bằng việc chọn máy cũ. Mức trợ giá sẽ được tính theo máy mới bạn chọn."}</p></div>}
+          })}</div></div> : null}
+          {old && nexts.length ? <TradeinTopUp old={old} products={nexts} gradeGuide={gradeGuide} /> : null}
+          {old && next ? null : <div className={styles.emptyQuote}><span aria-hidden="true">↗</span><p>{old ? "Chọn máy mới để xem trợ giá và tổng giá trị thu đổi cho cả 5 loại." : "Bắt đầu bằng việc chọn máy cũ. Mức trợ giá sẽ được tính theo máy mới bạn chọn."}</p></div>}
         </section>
       </div> : null}</>}
       <footer className={styles.footer}><span>VIỄN THÔNG DI ĐỘNG</span><Link href="/#he-thu-cu-doi-moi">Thu cũ đổi mới <span aria-hidden="true">↗</span></Link></footer>

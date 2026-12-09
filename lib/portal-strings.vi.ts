@@ -29,6 +29,8 @@ export const portalText = {
   viewTool: "Xem ngay",
   toolsLabel: (group: string) => `Công cụ ${group}`,
   recent: "Tra gần đây",
+  pinned: "Máy đã ghim",
+  unpin: (model: string) => `Bỏ ghim ${model}`,
   guide: "Hướng dẫn nhanh",
   desktopNotice: "Dành cho máy tính",
   offline: "Mất kết nối mạng, đang dùng dữ liệu đã lưu",

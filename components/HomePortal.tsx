@@ -8,7 +8,7 @@ import UiFeedbackDialog from "./UiFeedbackDialog";
 import { feeDesktopNotice, isFeeMobileBrowser } from "@/lib/tradein-fee-device";
 import { TRADEIN_GROUP_ID } from "@/lib/portal-navigation";
 import { portalText as copy, quickGuides } from "@/lib/portal-strings.vi";
-import { parseRecentLookups, recentLookupsSnapshot, subscribeToRecentLookups, tradeinLookupHref } from "@/lib/portal-recent-lookups";
+import { parsePinnedLookups, parseRecentLookups, pinnedLookupsSnapshot, recentLookupsSnapshot, subscribeToRecentLookups, togglePinnedLookup, tradeinLookupHref } from "@/lib/portal-recent-lookups";
 import type { TradeinData } from "@/lib/tradein-pricing";
 import { suggestTradeinProducts } from "@/lib/tradein-search";
 import styles from "@/app/page.module.css";
@@ -99,6 +99,7 @@ export default function HomePortal({ groups, adminName }: { groups: HomeGroup[];
   const { price, loading } = usePriceIndex(groups.some(group => group.id === TRADEIN_GROUP_ID));
   const priceTimestamp = Date.parse(price.syncedAt);
   const recent = parseRecentLookups(useSyncExternalStore(subscribeToRecentLookups, recentLookupsSnapshot, emptySnapshot));
+  const pinned = parsePinnedLookups(useSyncExternalStore(subscribeToRecentLookups, pinnedLookupsSnapshot, emptySnapshot));
   const terms = normalize(query).trim().split(/\s+/).filter(Boolean);
   const searching = terms.length > 0 && searchOpen;
   const matches = (label: string) => {
@@ -221,6 +222,13 @@ export default function HomePortal({ groups, adminName }: { groups: HomeGroup[];
             <Link className={styles.toolItem} data-featured={item.isPopular || undefined} href={item.href} key={key} onClick={onClick} prefetch={item.desktopOnly ? false : undefined}>{body}</Link>;
         })}
       </section>
+      {isTradein && pinned.length > 0 && <section className={styles.pinned} aria-labelledby="pinned-lookups">
+        <h2 id="pinned-lookups">{copy.pinned}</h2>
+        <ul>{pinned.map(item => <li key={item.id}>
+          <Link href={tradeinLookupHref(item)}><span><b>{item.model}</b>{item.storage && <small>{item.storage}</small>}</span></Link>
+          <button type="button" aria-label={copy.unpin(item.model)} onClick={() => togglePinnedLookup(item)}>×</button>
+        </li>)}</ul>
+      </section>}
       {isTradein && recent.length > 0 && <section className={styles.recent} aria-labelledby="recent-lookups">
         <h2 id="recent-lookups">{copy.recent}</h2>
         <ul>{recent.map(item => <li key={item.id}><Link href={tradeinLookupHref(item)}><span><b>{item.model}</b>{item.storage && <small>{item.storage}</small>}</span><span aria-hidden="true">→</span></Link></li>)}</ul>

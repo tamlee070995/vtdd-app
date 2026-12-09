@@ -447,3 +447,11 @@
   .historyButton { padding: 0 12px; }
   .userText small { display: none; }
 }
+
+/* Quét IMEI bằng camera */
+.imeiRow { display: flex; gap: 8px; min-width: 0; }
+.imeiRow input { flex: 1; min-width: 0; }
+.scanButton { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 46px; padding: 0 14px; border: 1px solid #ccd8e9; border-radius: 11px; background: #fff; color: #17324d; font: inherit; font-size: 14px; font-weight: 650; cursor: pointer; }
+.scanButton:hover { border-color: #a77c00; background: #fffbea; }
+.scanVideo { display: block; width: 100%; max-height: 55dvh; border-radius: 12px; background: #07111f; object-fit: cover; }
+.scanResult output { display: block; margin: 10px 0; padding: 14px; border: 1px solid #f0d56d; border-radius: 12px; background: #fffbe7; font-size: 24px; font-weight: 800; letter-spacing: 1px; text-align: center; }
