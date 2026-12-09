@@ -3,8 +3,9 @@
 import { useEffect, useId, useRef, type ReactNode } from "react";
 import styles from "./UiFeedbackDialog.module.css";
 
-export default function UiFeedbackDialog({ tone, children, onDismiss, onRetry, retryLabel = "Thử lại" }: {
+export default function UiFeedbackDialog({ tone, title, children, onDismiss, onRetry, retryLabel = "Thử lại" }: {
   tone: "loading" | "success" | "error";
+  title?: string;
   children: ReactNode;
   onDismiss: () => void;
   onRetry?: () => void;
@@ -29,7 +30,7 @@ export default function UiFeedbackDialog({ tone, children, onDismiss, onRetry, r
     onCancel={event => { event.preventDefault(); if (tone !== "loading") onDismiss(); }}>
     <div className={styles.body}>
       <span className={`${styles.icon} ${styles[tone]}`} aria-hidden="true">{tone === "loading" ? <span className="ui-spinner" /> : tone === "success" ? "✓" : "!"}</span>
-      <h2 id={`${id}-title`}>{tone === "loading" ? "Đang xử lý" : tone === "success" ? "Đã xong" : "Chưa làm xong"}</h2>
+      <h2 id={`${id}-title`}>{title ?? (tone === "loading" ? "Đang xử lý" : tone === "success" ? "Đã xong" : "Chưa làm xong")}</h2>
       <div id={`${id}-body`} className={styles.message} role={tone === "error" ? "alert" : "status"}>{children}</div>
       {tone !== "loading" && <div className={styles.actions}>
         {tone === "error" && onRetry && <button type="button" className={styles.secondary} onClick={onDismiss}>Đóng</button>}

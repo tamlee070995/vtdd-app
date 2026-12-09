@@ -18,7 +18,7 @@ function safeProfileDisplayText(value: unknown) {
   return text.startsWith("enc:v1:") ? "" : text;
 }
 
-export default function AdminProfileButton({ required = false, mustChangePassword = false }: { required?: boolean; mustChangePassword?: boolean }) {
+export default function AdminProfileButton({ required = false, mustChangePassword = false, passwordAction }: { required?: boolean; mustChangePassword?: boolean; passwordAction?: { label: string; onOpen: () => void } }) {
   const [open, setOpen] = useState(required);
   const [forceSetup, setForceSetup] = useState(required);
   const [passwordRequired, setPasswordRequired] = useState(mustChangePassword);
@@ -109,7 +109,13 @@ export default function AdminProfileButton({ required = false, mustChangePasswor
 
   return (
     <>
-      {!required && <button type="button" className="admin-profile-top-btn" onClick={() => setOpen(true)}>Cập nhật thông tin</button>}
+      {!required && <button type="button" className={passwordAction ? undefined : "admin-profile-top-btn"} onClick={() => {
+        if (passwordAction) {
+          setChangePassword(true);
+          passwordAction.onOpen();
+        }
+        setOpen(true);
+      }}>{passwordAction?.label || "Cập nhật thông tin"}</button>}
       {open ? required ? panel : createPortal(panel, document.body) : null}
     </>
   );
