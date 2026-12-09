@@ -55,9 +55,11 @@ async function networkFirst(request, key) {
       headers.delete("content-encoding");
       const body = await response.clone().arrayBuffer();
       await cache.put(key, new Response(body, { status: 200, headers }));
-    } else {
-      // Trang khóa hoặc lỗi: bỏ cả bảng giá lẫn trang đã lưu, để lúc mất mạng không xem được giá cũ.
-      await Promise.all([PRICE_API, ...PRICE_PAGES].map((item) => cache.delete(item)));
+    } else if (key === PRICE_API) {
+      // Chỉ khi trang tra giá bị khóa mới bỏ cả bảng giá lẫn trang đã lưu, để lúc mất mạng không xem được giá cũ.
+      // Lỗi máy chủ tạm thời thì giữ bản đã lưu.
+      const payload = await response.clone().json().catch(() => null);
+      if (payload && payload.code === "TRADEIN_LOCKED") await Promise.all([PRICE_API, ...PRICE_PAGES].map((item) => cache.delete(item)));
     }
     return response;
   } catch (error) {
