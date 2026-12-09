@@ -16,24 +16,24 @@ import PortalShell from "@/components/PortalShell";
 export const metadata: Metadata = {
   metadataBase: new URL("https://vienthongdidong.com"),
   title: {
-    default: "Ngành Hàng Viễn Thông Di Động",
+    default: "Viễn Thông Di Động",
     template: "%s | Viễn Thông Di Động",
   },
-  description: "Cổng Nghiệp Vụ & Chính Sách Sản Phẩm",
+  description: "Cổng nghiệp vụ và chính sách sản phẩm viễn thông",
   applicationName: "VTDD App",
   manifest: "/manifest.webmanifest?v=2",
   openGraph: {
     type: "website",
     locale: "vi_VN",
     siteName: "Viễn Thông Di Động",
-    title: "Ngành Hàng Viễn Thông Di Động",
-    description: "Cổng Nghiệp Vụ & Chính Sách Sản Phẩm",
+    title: "Viễn Thông Di Động",
+    description: "Cổng nghiệp vụ và chính sách sản phẩm viễn thông",
     images: [{ url: "/brand/share-logo-v2.png", width: 1200, height: 1200, alt: "Viễn Thông Di Động" }],
   },
   twitter: {
     card: "summary",
-    title: "Ngành Hàng Viễn Thông Di Động",
-    description: "Cổng Nghiệp Vụ & Chính Sách Sản Phẩm",
+    title: "Viễn Thông Di Động",
+    description: "Cổng nghiệp vụ và chính sách sản phẩm viễn thông",
     images: ["/brand/share-logo-v2.png"],
   },
   appleWebApp: {

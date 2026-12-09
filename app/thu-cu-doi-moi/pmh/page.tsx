@@ -5,6 +5,7 @@ import { currentPmhActor } from "@/lib/pmh-auth";
 import { getPmhEntryView,PmhError } from "@/lib/pmh-contract";
 import { PMH_PATH } from "@/lib/pmh-path";
 export const dynamic="force-dynamic",runtime="nodejs";
+export const metadata={title:"Hỗ trợ thu cũ đổi mới"};
 export default async function PmhPage({searchParams}:{searchParams:Promise<{view?:string}>}){
   const initialView=getPmhEntryView((await searchParams).view);
   try{await currentPmhActor();}

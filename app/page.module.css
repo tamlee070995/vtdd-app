@@ -16,8 +16,9 @@
 .sidebar { position: sticky; top: 0; height: 100vh; height: 100dvh; overflow-y: auto; display: flex; flex-direction: column; padding: 28px 18px 22px; background: #07111f; color: #fff; }
 .brandRow { padding: 0 9px; }
 .brand { display: inline-flex; gap: 10px; align-items: center; color: #fff; text-decoration: none; }
-.brand img { width: 52px; height: 52px; flex-shrink: 0; object-fit: contain; }
-.brand strong { display: block; font-size: 25px; font-weight: 800; letter-spacing: -.6px; line-height: 1.15; }
+.brand img { width: 44px; height: 44px; flex-shrink: 0; object-fit: contain; }
+.brand strong { display: block; font-size: 19px; font-weight: 800; letter-spacing: -.3px; line-height: 1.15; }
+.brand strong span { display: block; white-space: nowrap; }
 .brand small { display: block; margin-top: 3px; font-size: 11px; color: #bac7d8; line-height: 1.5; }
 .mobileAdmin, .mobileLabel, .mobileDescription { display: none; }
 .desktopDescription { display: block; }
@@ -31,7 +32,8 @@
 .tab[aria-current="page"]::before { content: ""; position: absolute; left: 0; top: 14px; bottom: 14px; width: 3px; border-radius: 3px; background: #ffd400; }
 .sidebarFooter { margin-top: auto; padding: 30px 10px 0; }
 .sidebarFooter p { padding-bottom: 18px; color: var(--portal-footer-muted); font-size: 14px; line-height: 1.65; }
-.adminButton { display: flex; gap: 12px; justify-content: space-between; align-items: center; min-height: 44px; padding: 12px 0; border-top: 1px solid #ffffff1c; color: #dce3ed; font-size: 13px; font-weight: 500; }
+.adminButton { display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid #ffffff1c; border-radius: 50%; color: #dce3ed; transition: color .15s, border-color .15s, background-color .15s; }
+.adminButton:hover { color: #ffda26; border-color: #ffda2666; background: #ffffff0d; }
 .main { min-width: 0; padding: clamp(28px, 3.5vw, 56px); }
 .main:focus { outline: none; }
 .content { max-width: 1280px; margin: 0 auto; }
@@ -160,7 +162,8 @@
   .brandRow { display: flex; justify-content: space-between; align-items: center; min-height: 66px; padding: calc(8px + env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) 8px max(12px, env(safe-area-inset-left, 0px)); }
   .brand { gap: 8px; }
   .brand img { width: 46px; height: 46px; }
-  .brand strong { font-size: 22px; }
+  .brand strong { font-size: 18px; }
+  .brand strong span { display: inline; }
   .brand small { display: none; }
   .accountSlot { display: block; }
   .mobileAdmin { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; border: 1px solid #ffffff30; border-radius: 50%; background: transparent; color: #e8edf4; cursor: pointer; }

@@ -3,7 +3,7 @@ import GuideCopyButton from "./GuideCopyButton";
 import styles from "./page.module.css";
 
 export const metadata = {
-  title: "Hướng dẫn nội bộ | Viễn Thông Di Động",
+  title: "Hướng dẫn nội bộ",
   robots: {
     index: false,
     follow: false,

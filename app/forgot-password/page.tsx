@@ -2,7 +2,9 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import AuthLayout, { AuthArrow } from "@/components/AuthLayout";
 import PasswordInput from "@/components/PasswordInput";
+import styles from "@/components/Auth.module.css";
 
 export default function ForgotPasswordPage() {
   const [maNV, setMaNV] = useState("");
@@ -121,115 +123,66 @@ export default function ForgotPasswordPage() {
     }
   }
 
+  const countdown = `${Math.floor(resendCountdown / 60)}:${String(resendCountdown % 60).padStart(2, "0")}`;
+
   return (
-    <main className="login-page-v2 forgot-page-v2">
-      <section className="login-card-v2">
-        <div className="login-brand-v2">
-          <div className="brand-mark">
-            <img src="/brand/vtdd-logo-v2.webp" alt="Viễn Thông Di Động" />
-          </div>
-          <div>
-            <div className="brand-title">Viễn Thông Di Động</div>
-            <div className="brand-subtitle">Password Recovery</div>
-          </div>
+    <AuthLayout theme="staff" headingId="staff-recovery-title" heroTitle={["Cổng nội bộ", "nhân viên"]}
+      title={step === "request" ? "Quên mật khẩu" : "Đặt lại mật khẩu"}
+      description={step === "request"
+        ? "Nhập mã nhân viên và Gmail đã đăng ký để nhận mã OTP."
+        : "Nhập mã OTP đã gởi tới Gmail và chọn mật khẩu mới."}>
+      <p className={styles.step}>{step === "request" ? "Bước 1 / 2 · Nhận mã OTP" : "Bước 2 / 2 · Đặt lại mật khẩu"}</p>
+      {message && <p className={messageType === "success" ? styles.success : styles.error} role={messageType === "success" ? "status" : "alert"}>{message}</p>}
+
+      <form noValidate onSubmit={event => { event.preventDefault(); if (step === "request") requestOtp(); else resetPassword(); }}>
+        <div className={styles.field}>
+          <label htmlFor="staff-recovery-employee">Mã nhân viên</label>
+          <input id="staff-recovery-employee" value={maNV} onChange={(e) => setMaNV(e.target.value)} placeholder=" "
+            autoComplete="username" readOnly={step === "reset"} required />
         </div>
-
-        <section className="forgot-hero-v2">
-          <div className="hero-kicker">SECURE RECOVERY</div>
-          <h1>
-            QUÊN
-            <span>MẬT KHẨU</span>
-          </h1>
-          <p>Nhận mã xác thực qua Gmail đã đăng ký để đặt lại mật khẩu nhân viên.</p>
-        </section>
-
-        <section className="forgot-card-v2">
-          <div className="forgot-step-pill">
-            {step === "request" ? "BƯỚC 1 / GỞI MÃ OTP" : "BƯỚC 2 / ĐẶT LẠI MẬT KHẨU"}
+        {step === "request" ? (
+          <div className={styles.field}>
+            <label htmlFor="staff-recovery-gmail">Gmail đã đăng ký</label>
+            <input id="staff-recovery-gmail" type="email" value={gmail} onChange={(e) => setGmail(e.target.value)} placeholder=" "
+              autoComplete="email" required />
           </div>
-
-          <label>Mã nhân viên</label>
-          <input
-            inputMode="numeric"
-            value={maNV}
-            onChange={(e) => setMaNV(e.target.value)}
-            placeholder="VD: NV001"
-            disabled={step === "reset"}
-          />
-
-          <label>Gmail đã đăng ký</label>
-          <input
-            type="email"
-            value={gmail}
-            onChange={(e) => setGmail(e.target.value)}
-            placeholder="ten@gmail.com"
-            autoComplete="email"
-            disabled={step === "reset"}
-          />
-
-          {step === "reset" && (
-            <>
-              <label>Mã OTP</label>
-              <input
-                inputMode="numeric"
-                value={otp}
-                onChange={(e) => setOtp(e.target.value)}
-                placeholder="Nhập 6 số trong Gmail"
-              />
-
-              <label>Mật khẩu mới</label>
-                <PasswordInput
-                value={newPassword}
-                onChange={(e) => setNewPassword(e.target.value)}
-                placeholder="Tối thiểu 6 ký tự"
-                autoComplete="new-password"
-                />
-
-              <label>Xác nhận mật khẩu mới</label>
-                <PasswordInput
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-                placeholder="Nhập lại mật khẩu mới"
-                autoComplete="new-password"
-                />
-            </>
-          )}
-
-          {message ? (
-            <div className={messageType === "success" ? "staff-success-banner" : "staff-error-banner"}>
-              {messageType === "success" ? "✅ " : "⚠️ "}
-              {message}
+        ) : (
+          <>
+            <div className={styles.field}>
+              <label htmlFor="staff-recovery-otp">Mã OTP trong Gmail</label>
+              <input id="staff-recovery-otp" value={otp} onChange={(e) => setOtp(e.target.value)} placeholder=" "
+                inputMode="numeric" autoComplete="one-time-code" required />
             </div>
-          ) : null}
+            <div className={styles.field}>
+              <label htmlFor="staff-recovery-password">Mật khẩu mới</label>
+              <PasswordInput id="staff-recovery-password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} placeholder=" "
+                autoComplete="new-password" aria-describedby="staff-recovery-rule" required />
+            </div>
+            <div className={styles.field}>
+              <label htmlFor="staff-recovery-confirm">Xác nhận mật khẩu mới</label>
+              <PasswordInput id="staff-recovery-confirm" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} placeholder=" "
+                autoComplete="new-password" required />
+            </div>
+            <p id="staff-recovery-rule" className={styles.hint}>
+              Dùng ít nhất 6 ký tự, có chữ hoa, chữ thường, số và một ký tự trong ! @ #.
+            </p>
+          </>
+        )}
+        <button className={styles.submit} type="submit" disabled={loading}>
+          {step === "request"
+            ? (loading ? "Đang gởi mã…" : <>Gởi mã xác thực <AuthArrow /></>)
+            : (loading ? "Đang đặt lại…" : <>Đặt lại mật khẩu <AuthArrow /></>)}
+        </button>
+      </form>
 
-          {step === "request" ? (
-            <button className="forgot-main-btn" type="button" onClick={requestOtp} disabled={loading}>
-              {loading ? "ĐANG GỞI MÃ..." : "GỞI MÃ XÁC THỰC"}
-            </button>
-          ) : (
-            <>
-              <button className="forgot-main-btn" type="button" onClick={resetPassword} disabled={loading}>
-                {loading ? "ĐANG ĐẶT LẠI..." : "ĐẶT LẠI MẬT KHẨU"}
-              </button>
-
-              <button
-                className="forgot-secondary-btn"
-                type="button"
-                onClick={requestOtp}
-                disabled={loading || resendCountdown > 0}
-                >
-                {resendCountdown > 0
-                    ? `GỞI LẠI SAU ${Math.floor(resendCountdown / 60)}:${String(resendCountdown % 60).padStart(2, "0")}`
-                    : "GỞI LẠI MÃ OTP"}
-                </button>
-            </>
-          )}
-
-          <Link className="forgot-back-btn" href="/login">
-            QUAY LẠI ĐĂNG NHẬP
-          </Link>
-        </section>
-      </section>
-    </main>
+      <div className={styles.links}>
+        <Link href="/login"><span aria-hidden="true">←</span> Quay lại đăng nhập</Link>
+        {step === "reset" && (
+          <button type="button" onClick={requestOtp} disabled={loading || resendCountdown > 0}>
+            {resendCountdown > 0 ? `Gởi lại mã sau ${countdown}` : "Gởi lại mã OTP"}
+          </button>
+        )}
+      </div>
+    </AuthLayout>
   );
 }

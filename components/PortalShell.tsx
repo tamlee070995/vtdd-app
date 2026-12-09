@@ -85,7 +85,7 @@ export default function PortalShell({ children }: { children: ReactNode }) {
     <a className={styles.skipLink} href="#noi-dung" data-portal-chrome>{copy.skip}</a>
     <aside className={styles.sidebar} data-portal-chrome>
       <header className={styles.brandRow} data-ui-header>
-        <Link className={styles.brand} href="/" aria-label={copy.homeLabel}><Image src="/brand/vtdd-logo-header-v3.webp" width={52} height={52} alt="" unoptimized priority /><span><strong>{copy.brandCode}</strong><small>{copy.brand}</small></span></Link>
+        <Link className={styles.brand} href="/" aria-label={copy.homeLabel}><Image src="/brand/vtdd-logo-header-v3.webp" width={52} height={52} alt="" unoptimized priority /><span><strong><span>Viễn Thông</span> <span>Di Động</span></strong></span></Link>
         <div className={styles.accountSlot} ref={setAccountSlot} />
       </header>
       <nav className={styles.navigation} data-ui-bottom-nav aria-label={copy.navigation}>
@@ -98,7 +98,7 @@ export default function PortalShell({ children }: { children: ReactNode }) {
           window.scrollTo({ top: 0, behavior: "instant" });
         }}><span className={styles.navIcon}><NavIcon name={group.icon} /></span><span className={styles.desktopLabel}>{group.label}</span><span className={styles.mobileLabel}>{group.shortLabel}</span></Link>)}</div>
       </nav>
-      <div className={styles.sidebarFooter}><p>{copy.policyLabel}</p><Link className={styles.adminButton} href="/admin" target="_blank" rel="noopener" aria-label={copy.adminTab}><span>{copy.admin}</span><span aria-hidden="true">↗</span></Link></div>
+      <div className={styles.sidebarFooter}><p>{copy.policyLabel}</p><Link className={styles.adminButton} href="/admin" target="_blank" rel="noopener" aria-label={copy.adminLogin} title={copy.admin}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="8" r="3.5" /><path d="M5 21v-2a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v2" /></svg></Link></div>
     </aside>
     <div className={styles.portalBody} id="noi-dung" tabIndex={-1} aria-busy={loading}>
       <div className={styles.routeContent} style={loading ? { visibility: "hidden" } : undefined} inert={loading || undefined}>{children}</div>

@@ -109,3 +109,13 @@ test('large suggestion lists are capped while preserving the full match count an
   assert.equal(result.total, 100); assert.equal(result.products.length, 12);
   assert.equal(JSON.stringify(products), before);
 });
+test('plain model names rank before longer variants with the same prefix', () => {
+  const products = [
+    { brand: 'Apple', model: 'IPHONE 13 MINI_128G', storage: '128GB' },
+    { brand: 'Apple', model: 'IPHONE 13 PRO MAX_128G', storage: '128GB' },
+    { brand: 'Apple', model: 'IPHONE 13_256G', storage: '256GB' },
+    { brand: 'Apple', model: 'IPHONE 13_128G', storage: '128GB' },
+  ];
+  const names = search.suggestTradeinProducts(products, 'iphone 13').products.map(item => item.model);
+  assert.deepEqual(names.slice(0, 2), ['IPHONE 13_128G', 'IPHONE 13_256G']);
+});

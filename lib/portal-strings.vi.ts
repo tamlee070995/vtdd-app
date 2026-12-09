@@ -1,11 +1,11 @@
 export const portalText = {
   brand: "Viễn Thông Di Động",
-  brandCode: "ICT",
   homeLabel: "Viễn Thông Di Động — Trang chủ",
   skip: "Đến nội dung",
   navigation: "Danh mục nghiệp vụ",
   policyLabel: "Chính sách & nghiệp vụ sản phẩm viễn thông",
   admin: "Quản trị hệ thống",
+  adminLogin: "Đăng nhập quản trị (mở trong tab mới)",
   adminTab: "Mở trang quản trị trong tab mới",
   adminAccount: "Tài khoản quản trị",
   changePassword: "Đổi mật khẩu",
@@ -38,7 +38,7 @@ export const portalGroupText = {
   tradein: { label: "Thu cũ đổi mới", shortLabel: "Thu cũ", desc: "Tra giá, hỗ trợ, in tem và quy trình thu cũ đổi mới." },
   phone: { label: "Hệ máy mới", shortLabel: "Máy mới", desc: "Chính sách sản phẩm mới, bán ra và bảo hành." },
   used: { label: "Hệ máy cũ", shortLabel: "Máy cũ", desc: "Thông tin nghiệp vụ cho máy đã sử dụng và máy cũ thu mua." },
-  demo: { label: "Demo", shortLabel: "Demo", desc: "Hướng dẫn theo hãng và công cụ xử lý máy trưng bày." },
+  demo: { label: "Máy trưng bày", shortLabel: "Trưng bày", desc: "Hướng dẫn theo hãng và công cụ xử lý máy trưng bày." },
   tools: { label: "Công cụ hỗ trợ", shortLabel: "Công cụ", desc: "Công cụ nghiệp vụ dành cho cửa hàng." },
 } as const;
 

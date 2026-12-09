@@ -108,7 +108,7 @@ export default function StickerTcdmPage() {
     </header>
     <div className={styles.shell}>
       <nav className={styles.breadcrumb} aria-label="Đường dẫn"><Link href="/">Trang chủ</Link><span>›</span><Link href="/#he-thu-cu-doi-moi">Hệ thu cũ đổi mới</Link><span>›</span><span aria-current="page">In sticker</span></nav>
-      <section className={styles.heading}><div><span className={styles.eyebrow}>CÔNG CỤ TRƯNG BÀY</span><h1>In sticker trợ giá</h1><p>Nhập giá, chọn mẫu và in. Mỗi sticker có thể mang một mức trợ giá riêng.</p></div><span className={styles.a4Badge}>▤ &nbsp; A4 · Tối đa 6 sticker</span></section>
+      <section className={styles.heading}><div><span className={styles.eyebrow}>CÔNG CỤ IN TEM</span><h1>In sticker trợ giá</h1><p>Nhập giá, chọn mẫu và in. Mỗi sticker có thể mang một mức trợ giá riêng.</p></div><span className={styles.a4Badge}>▤ &nbsp; A4 · Tối đa 6 sticker</span></section>
       <div className={styles.mobileTabs} role="tablist" aria-label="Chế độ sticker"><button type="button" role="tab" aria-selected={mobileView === "edit"} aria-controls="sticker-controls" onClick={() => setMobileView("edit")}>Nhập nội dung</button><button type="button" role="tab" aria-selected={mobileView === "preview"} aria-controls="sticker-preview" onClick={() => setMobileView("preview")}>Xem trang in</button></div>
       <div className={styles.workspace}>
         <aside className={styles.controls} id="sticker-controls" aria-label="Nội dung sticker">

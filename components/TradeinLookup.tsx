@@ -98,7 +98,7 @@ export default function TradeinLookup() {
       <Image src="/brand/vtdd-logo-header-v3.webp" width={46} height={46} alt="" /><span><b>Viễn Thông Di Động</b><small>Chính sách &amp; nghiệp vụ sản phẩm</small></span>
     </Link><Link className={styles.homeLink} href="/">Trang chủ <span aria-hidden="true">↗</span></Link></header>
     <div className={styles.shell}>
-      <nav className={styles.breadcrumb} aria-label="Đường dẫn"><Link href="/">Trang chủ</Link><span>›</span><Link href="/#he-thu-cu-doi-moi">Hệ Thu Cũ Đổi Mới</Link><span>›</span><span aria-current="page">Tra giá</span></nav>
+      <nav className={styles.breadcrumb} aria-label="Đường dẫn"><Link href="/">Trang chủ</Link><span>›</span><Link href="/#he-thu-cu-doi-moi">Thu cũ đổi mới</Link><span>›</span><span aria-current="page">Tra giá</span></nav>
       <section className={styles.hero}><div><p className={styles.eyebrow}>HỆ THU CŨ ĐỔI MỚI</p><h1>Tra giá thu cũ đổi mới</h1><p className={styles.intro}>Chọn máy cũ để xem giá thu. Chọn thêm máy mới để xem trợ giá lên đời.</p></div>
         <span className={styles.publicBadge}>● Không cần đăng nhập</span>
       </section>
@@ -132,7 +132,7 @@ export default function TradeinLookup() {
           })}</div></div> : <div className={styles.emptyQuote}><span aria-hidden="true">↗</span><p>{old ? "Chọn máy mới để xem trợ giá và tổng giá trị thu đổi cho cả 5 loại." : "Bắt đầu bằng việc chọn máy cũ. Mức trợ giá sẽ được tính theo máy mới bạn chọn."}</p></div>}
         </section>
       </div> : null}</>}
-      <footer className={styles.footer}><span>VIỄN THÔNG DI ĐỘNG</span><Link href="/#he-thu-cu-doi-moi">Hệ Thu Cũ Đổi Mới <span aria-hidden="true">↗</span></Link></footer>
+      <footer className={styles.footer}><span>VIỄN THÔNG DI ĐỘNG</span><Link href="/#he-thu-cu-doi-moi">Thu cũ đổi mới <span aria-hidden="true">↗</span></Link></footer>
     </div>
   </main>{refreshReason ? <TradeinUpdateNotice reason={refreshReason} /> : null}</>;
 }

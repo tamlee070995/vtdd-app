@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getHomeCmsItem } from "@/lib/home-cms-store";
@@ -6,6 +7,13 @@ import styles from "./page.module.css";
 import DemoCatalog from "@/components/DemoCatalog";
 
 export const dynamic = "force-dynamic";
+
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const { slug } = await params;
+  if (slug === "demo") return { title: "Gỡ Demo" };
+  const item = await getHomeCmsItem(slug);
+  return item?.published ? { title: item.title, description: item.summary || undefined } : { title: "Không tìm thấy trang" };
+}
 
 function bodyToHtml(value: string) {
   const raw = String(value || "").trim();

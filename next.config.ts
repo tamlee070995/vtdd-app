@@ -47,6 +47,9 @@ const nextConfig: NextConfig = {
   async redirects() {
     return [
       { source: LEGACY_PMH_PATH, destination: PMH_PATH, permanent: true },
+      // Hai công cụ cũ đã gộp vào trang Hỗ trợ thu cũ đổi mới.
+      { source: "/cong-cu-ho-tro/chien-gia", destination: `${PMH_PATH}?view=chien-gia`, permanent: true },
+      { source: "/cong-cu-ho-tro/may-ngoai-danh-sach", destination: `${PMH_PATH}?view=ngoai-danh-sach`, permanent: true },
       {
         source: "/tradein-price/sticker-tcdm",
         destination: "/sticker-tcdm",
