@@ -2,12 +2,20 @@
 export type SearchableDoc = { slug: string; title: string; summary: string; body: string; published: boolean };
 export type DocHit = { title: string; href: string; snippet: string };
 
-const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: "\"", apos: "'", nbsp: " " };
+const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: "\"", apos: "'", nbsp: " ", ndash: "–", mdash: "—", hellip: "…", lsquo: "‘", rsquo: "’", ldquo: "“", rdquo: "”", laquo: "«", raquo: "»", bull: "•", middot: "·", deg: "°", times: "×", copy: "©", reg: "®", eth: "ð", ETH: "Ð" };
+// Trình soạn thảo lưu chữ có dấu dạng &agrave; &yacute;…: ghép chữ cái với dấu tương ứng.
+const MARKS: Record<string, string> = { grave: "̀", acute: "́", circ: "̂", tilde: "̃", uml: "̈" };
+function namedEntity(name: string) {
+  if (ENTITIES[name] !== undefined) return ENTITIES[name];
+  if (ENTITIES[name.toLowerCase()] !== undefined && name.length > 1) return ENTITIES[name.toLowerCase()];
+  const match = name.match(/^([a-zA-Z])(grave|acute|circ|tilde|uml)$/);
+  return match ? (match[1] + MARKS[match[2]]).normalize("NFC") : undefined;
+}
 export function htmlToText(html: string) {
   return html.replace(/<(script|style)[\s\S]*?<\/\1>/gi, " ").replace(/<[^>]+>/g, " ")
     .replace(/&(#\d+|#x[\da-f]+|\w+);/gi, (match, code: string) => code[0] === "#"
       ? String.fromCodePoint(parseInt(code[1] === "x" || code[1] === "X" ? code.slice(2) : code.slice(1), code[1] === "x" || code[1] === "X" ? 16 : 10))
-      : ENTITIES[code.toLowerCase()] ?? match)
+      : namedEntity(code) ?? match)
     .replace(/\s+/g, " ").trim();
 }
 

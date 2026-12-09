@@ -17,3 +17,9 @@ test('html is reduced to plain text and short queries return nothing', () => {
   assert.deepEqual(searchDocs(docs, 'a'), []);
   assert.deepEqual(searchDocs(docs, 'khong co tu nay'), []);
 });
+test('accented named entities from the editor are decoded and searchable', () => {
+  assert.equal(htmlToText('<p>Xử l&yacute; ph&aacute;t sinh &Agrave; &ocirc;</p>'), 'Xử lý phát sinh À ô');
+  const hits = searchDocs([{ slug: 'may-cu', title: 'Máy cũ', summary: '', body: '<p>Bảo h&agrave;nh phụ kiện</p>', published: true }], 'bảo hành phụ kiện');
+  assert.equal(hits.length, 1);
+  assert.match(hits[0].snippet, /Bảo hành phụ kiện/);
+});
