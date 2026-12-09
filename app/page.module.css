@@ -270,3 +270,4 @@
 .installCard small { display: block; margin-top: 2px; color: var(--portal-muted); font-size: 13px; }
 .installCard:hover { border-color: #e7cc5b; background: #fffbea; }
 .installCard:focus-visible { outline: 3px solid #ffd400; outline-offset: 2px; }
+.searchList small { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }

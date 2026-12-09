@@ -45,6 +45,26 @@ const emptySnapshot = () => "";
 const subscribeNothing = () => () => {};
 const isStandalone = () => window.matchMedia("(display-mode: standalone)").matches || Boolean((navigator as Navigator & { standalone?: boolean }).standalone);
 
+type DocHit = { title: string; href: string; snippet: string };
+/** Tìm trong nội dung tài liệu đã xuất bản (máy chủ lọc), chờ người dùng ngừng gõ một chút. */
+function useDocSearch(query: string) {
+  const [result, setResult] = useState<{ query: string; hits: DocHit[] }>({ query: "", hits: [] });
+  const trimmed = query.trim();
+  useEffect(() => {
+    if (trimmed.length < 2) return;
+    const controller = new AbortController();
+    const timer = window.setTimeout(async () => {
+      try {
+        const response = await fetch(`/api/search?q=${encodeURIComponent(trimmed)}`, { signal: controller.signal, cache: "no-store" });
+        const payload: { results?: DocHit[] } = await response.json();
+        setResult({ query: trimmed, hits: Array.isArray(payload.results) ? payload.results : [] });
+      } catch { /* Lỗi mạng: chỉ bỏ qua phần tài liệu. */ }
+    }, 250);
+    return () => { controller.abort(); window.clearTimeout(timer); };
+  }, [trimmed]);
+  return result.query === trimmed ? result.hits : [];
+}
+
 function usePriceIndex(enabled: boolean) {
   const [price, setPrice] = useState<PriceIndex>({ syncedAt: "", models: [] });
   const [loading, setLoading] = useState(enabled);
@@ -115,7 +135,10 @@ export default function HomePortal({ groups, adminName }: { groups: HomeGroup[];
     [{ title: item.title, detail: group.label, href: item.href, external: item.external, desktopOnly: item.desktopOnly }] : [])).slice(0, 5) : [];
   const modelMatches = suggestTradeinProducts(price.models, query, 6).products.map(item =>
     ({ title: item.model, detail: item.storage ? `${item.brand} · ${item.storage}` : item.brand, href: tradeinLookupHref(item), external: false, desktopOnly: false }));
-  const options = [...toolMatches, ...modelMatches];
+  const docHits = useDocSearch(searchOpen ? query : "");
+  const docMatches = docHits.filter(hit => !toolMatches.some(tool => tool.href === hit.href))
+    .map(hit => ({ title: hit.title, detail: `${copy.docResult} · ${hit.snippet}`, href: hit.href, external: false, desktopOnly: false }));
+  const options = [...toolMatches, ...modelMatches, ...docMatches];
   const selectedIndex = activeOption >= 0 && options.length ? Math.min(activeOption, options.length - 1) : -1;
 
   function checkDevice(event: MouseEvent) {

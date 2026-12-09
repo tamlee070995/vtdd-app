@@ -30,6 +30,7 @@ export const portalText = {
   toolsLabel: (group: string) => `Công cụ ${group}`,
   recent: "Tra gần đây",
   pinned: "Máy đã ghim",
+  docResult: "Trong tài liệu",
   installTitle: "Cài web lên màn hình điện thoại",
   installDetail: "Mở nhanh như một app, vẫn xem được bảng giá đã lưu khi mạng yếu.",
   unpin: (model: string) => `Bỏ ghim ${model}`,
