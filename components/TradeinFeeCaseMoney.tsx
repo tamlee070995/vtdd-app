@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useState, type CSSProperties, type ReactNode } from "react";
 import type { FeeActor, FeeCaseView } from "@/lib/tradein-fee-workflow";
 import { feeDecisionLabels } from "@/lib/tradein-fee-workflow";
 import { copyFeeSummaryImage, type FeeShareCard } from "@/lib/tradein-fee-share-image";
@@ -70,7 +70,7 @@ export default function TradeinFeeCaseMoney({item,actor,busy,editingRecovery,onE
 
   return <section className={styles.panel}>
     <h2>Phí đã ghi trên hồ sơ</h2>
-    {cards.length>0&&<div className={styles.feeCards}>{cards.map((card,index)=>
+    {cards.length>0&&<div className={styles.feeCards} style={{"--fee-rows":Math.max(...cards.map(card=>card.rows.length))+1} as CSSProperties}>{cards.map((card,index)=>
       <section key={card.title} className={styles.feeCard} data-actual={index===1}>
         <h3>{card.title}</h3>
         <dl>{card.rows.map(({label,value})=><div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
@@ -90,10 +90,7 @@ export default function TradeinFeeCaseMoney({item,actor,busy,editingRecovery,onE
       </div>
       {calculation&&<strong className={styles.feeCaseNumber}>{money.format(remaining)}</strong>}
     </div>}
-    {calculation?.mode==="difference"&&<p className={styles.feeFootnote}>
-      Chênh lệch trước khi làm tròn {money.format(Math.abs(calculation.rawDifference))}{calculation.rawDifference<0?" (giá trị thực tế thấp hơn ban đầu)":calculation.rawDifference>0?" (giá trị thực tế cao hơn ban đầu)":""}.
-      {calculation.brandBlocked&&" Chương trình này không trợ giá hãng cho dòng máy đã chọn."}
-    </p>}
+    {calculation?.mode==="difference"&&calculation.brandBlocked&&<p className={styles.feeFootnote}>Chương trình này không trợ giá hãng cho dòng máy đã chọn.</p>}
     {item.settlement&&<p className={styles.mapping}>
       <strong>{item.settlement.decision==="complete"?"Đã hoàn tất":feeDecisionLabels[item.settlement.decision]}</strong>
       {" · Đã hỗ trợ "}{money.format(item.settlement.supported)}

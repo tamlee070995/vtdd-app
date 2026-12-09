@@ -7,6 +7,7 @@ import { emptyDemoGuide, normalizeDemoGuide, type DemoBrand, type DemoGuide, typ
 import DemoGuideContent from "./DemoGuideContent";
 import styles from "./Demo.module.css";
 import UiNotice from "./UiNotice";
+import { uiConfirm } from "./UiConfirm";
 import { clientErrorMessage, requestJson } from "@/lib/client-request";
 
 const sortBrands = (brands: DemoBrand[]) => [...brands].sort((a,b) => a.order - b.order || a.draft.name.localeCompare(b.draft.name, "vi"));
@@ -49,7 +50,7 @@ export default function DemoAdminTool({ showToast }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   function change(patch: Partial<DemoGuide>) { setGuide(value => ({...value,...patch})); setDirty(true); setPreview(null); }
-  function canLeave() { return !dirty || window.confirm("Nội dung chưa lưu. Bạn muốn bỏ thay đổi để tiếp tục?"); }
+  async function canLeave() { return !dirty || await uiConfirm("Nội dung chưa lưu. Bạn muốn bỏ thay đổi để tiếp tục?",{confirmLabel:"Bỏ thay đổi",danger:true}); }
 
   async function upload(file: File) {
     if (file.size > 4 * 1024 * 1024) throw new Error("Tập tin tối đa 4MB. Với tập tin lớn hơn, hãy dán liên kết HTTPS.");
@@ -125,18 +126,18 @@ export default function DemoAdminTool({ showToast }: Props) {
   return <section className={styles.admin}>
     <div className={styles.adminHeading}><div><h2>Hãng &amp; hướng dẫn Gỡ Demo</h2><p>Thêm hãng, soạn hướng dẫn riêng và chủ động xuất bản.</p></div><div className={styles.actions}>
       <a className={styles.publicLink} href="/p/demo" target="_blank" rel="noopener noreferrer">Mở trang Gỡ Demo ↗</a>
-      <button className={styles.button} disabled={!!busy || loading} type="button" onClick={() => { if(canLeave())void load(); }}>Tải lại</button>
+      <button className={styles.button} disabled={!!busy || loading} type="button" onClick={() => { void canLeave().then(ok => { if (ok) void load(); }); }}>Tải lại</button>
       <button className={`${styles.button} ${styles.primary}`} disabled={!!busy || loading} type="button" onClick={() => setAdding(value=>!value)}>+ Thêm hãng</button>
     </div></div>
-    {error ? <UiNotice busy={!!busy || loading} onRetry={() => { if (canLeave()) void load(); }} retryLabel={brands.length ? "Tải lại trạng thái" : "Thử lại"}>{error}{dirty && <p>Nội dung chưa lưu vẫn còn trong trình soạn thảo.</p>}</UiNotice> : null}
+    {error ? <UiNotice busy={!!busy || loading} onRetry={() => { void canLeave().then(ok => { if (ok) void load(); }); }} retryLabel={brands.length ? "Tải lại trạng thái" : "Thử lại"}>{error}{dirty && <p>Nội dung chưa lưu vẫn còn trong trình soạn thảo.</p>}</UiNotice> : null}
     {message ? <UiNotice tone="success">{message}</UiNotice> : null}
     {busy ? <UiNotice tone="loading">{busy === "upload" ? "Đang tải tập tin…" : busy === "preview" ? "Đang chuẩn bị bản xem trước…" : "Đang lưu thay đổi. Xin chờ kết quả…"}</UiNotice> : null}
-    {adding ? <form className={styles.formPanel} onSubmit={event => { event.preventDefault(); if(canLeave())void save("CREATE",{name:newName}); }}>
+    {adding ? <form className={styles.formPanel} onSubmit={event => { event.preventDefault(); void canLeave().then(ok => { if (ok) void save("CREATE",{name:newName}); }); }}>
       <label className={styles.field}>Tên hãng mới<input required maxLength={60} value={newName} placeholder="Ví dụ: Samsung" onChange={event=>setNewName(event.target.value)} disabled={!!busy} /></label>
       <div className={styles.actions}><button className={`${styles.button} ${styles.publish}`} type="submit" disabled={!!busy}>Tạo bản nháp</button><button className={styles.button} type="button" disabled={!!busy} onClick={()=>setAdding(false)}>Hủy</button></div>
     </form> : null}
     {loading ? <p className={styles.loading}>Đang tải danh mục hãng...</p> : current ? <div className={styles.workspace}>
-      <aside className={styles.sidebar} aria-label="Danh sách hãng">{brands.map(brand=><button className={`${styles.sideButton} ${selected===brand.id ? styles.selected : ""}`} type="button" key={brand.id} disabled={!!busy} onClick={()=>{if(brand.id!==selected && canLeave())choose(brand);}}><b>{brand.draft.name}</b><small>{!brand.published ? "Bản nháp" : brand.visible ? "Đang hiển thị" : "Đang ẩn"}</small></button>)}</aside>
+      <aside className={styles.sidebar} aria-label="Danh sách hãng">{brands.map(brand=><button className={`${styles.sideButton} ${selected===brand.id ? styles.selected : ""}`} type="button" key={brand.id} disabled={!!busy} onClick={()=>{if(brand.id!==selected) void canLeave().then(ok => { if (ok) choose(brand); });}}><b>{brand.draft.name}</b><small>{!brand.published ? "Bản nháp" : brand.visible ? "Đang hiển thị" : "Đang ẩn"}</small></button>)}</aside>
       <section className={styles.editor}>
         <div className={styles.topLine}><h3>Chỉnh sửa {current.draft.name}</h3><span className={styles.status}>{dirty ? "Có thay đổi chưa lưu" : current.updatedAt ? `Lưu: ${new Date(current.updatedAt).toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" })}` : "Chưa có nội dung"}</span></div>
         {current.published && current.visible ? <p><a className={styles.publicLink} href={`/p/demo/${current.slug}`} target="_blank" rel="noopener noreferrer">Mở trang hãng ↗</a></p> : null}

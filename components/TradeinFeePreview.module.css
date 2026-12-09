@@ -380,3 +380,15 @@
 .fileInput[data-disabled] { opacity: .6; cursor: not-allowed; }
 .fileButton { flex: none; padding: 7px 12px; border-radius: 7px; background: #0b1730; color: #ffd52a; font-size: 13px; font-weight: 700; }
 .fileName { min-width: 0; overflow: hidden; color: #5b6678; font-size: 14px; font-weight: 400; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Hai thẻ giá trị dùng chung hàng lưới để các dòng (Loại, Giá xác, Hãng hỗ trợ…) luôn thẳng hàng nhau. */
+@supports (grid-template-rows: subgrid) {
+  .feeCards { row-gap: 0; }
+  .feeCard { display: grid; grid-row: span var(--fee-rows); grid-template-rows: subgrid; margin-bottom: 0; }
+  .feeCard dl { display: contents; }
+  .feeCard dl > div { margin-inline: 15px; }
+  .feeCard dl > div:last-child { padding-bottom: 11px; }
+  .feeCard dl > div:nth-child(1) { padding-top: 12px; }
+  .feeCards > .feeCard + .feeCard { margin-left: 0; }
+}
+@media (max-width: 720px) { @supports (grid-template-rows: subgrid) { .feeCards { row-gap: 14px; } .feeCard { grid-row: auto; display: block; } .feeCard dl { display: block; padding: 4px 15px 11px; } .feeCard dl > div { margin-inline: 0; } } }

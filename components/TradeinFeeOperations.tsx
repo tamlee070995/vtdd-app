@@ -10,6 +10,7 @@ import { feeAllows } from "@/lib/tradein-fee-permissions";
 import { feeDecisionLabels, feeStatusLabels, type FeeActor, type FeeCase, type FeeStatus } from "@/lib/tradein-fee-workflow";
 import styles from "./TradeinFeePreview.module.css";
 import FeeFileInput from "./FeeFileInput";
+import { uiConfirm } from "./UiConfirm";
 
 const endpoint="/api/tradein-fee/preview";
 type Op="bulk"|"presupport"|"activity"|"unmapped"|"batch"|"sources"|"bonus"|"password";
@@ -251,8 +252,8 @@ export default function TradeinFeeOperations({mode,actor,cases,onOpen,onRefresh,
         </tr>)}</FeeToolTable>
         <div className={styles.priceTools}>{(["publish","withdraw","discard"] as const).filter(change=>change==="publish"?["draft","archived"].includes(item.state)&&feeAllows(actor,"SOURCES.PUBLISH"):
           change==="withdraw"?item.state==="published"&&feeAllows(actor,"SOURCES.ROLLBACK"):item.state==="draft"&&feeAllows(actor,"SOURCES.UPLOAD")).map(change=>
-          <button className={styles.secondary} key={change} disabled={busy} onClick={()=>{
-            if(change==="publish"&&!window.confirm("Áp dụng nguồn mới sẽ bỏ nguồn giao dịch trước sau khi lưu báo cáo Thưởng nóng. Bạn muốn áp dụng tập tin này?"))return;
+          <button className={styles.secondary} key={change} disabled={busy} onClick={async()=>{
+            if(change==="publish"&&!await uiConfirm("Áp dụng nguồn mới sẽ bỏ nguồn giao dịch trước sau khi lưu báo cáo Thưởng nóng. Bạn muốn áp dụng tập tin này?",{confirmLabel:"Áp dụng nguồn"}))return;
             void run(async()=>{
             setData(await feePost<Data>({action:"data",id:item.id,change}));setFeedback("Đã ghi nhận thay đổi nguồn.");
           });}}>{({publish:"Áp dụng nguồn",withdraw:"Thu hồi nguồn",discard:"Bỏ bản nháp"})[change]}</button>)}</div>
@@ -274,7 +275,7 @@ export default function TradeinFeeOperations({mode,actor,cases,onOpen,onRefresh,
         <td>{value.partner}</td><td>{value.from} – {value.to}</td><td>{value.low.toLocaleString("vi-VN")} – {value.high.toLocaleString("vi-VN")}</td>
         <td>{money.format(value.bonus)}</td><td>{value.active?"Đang dùng":"Đã tắt"}
           {feeAllows(actor,"HOTBONUS.MANAGE")&&<div className={styles.priceTools}><button className={styles.caseLink} onClick={()=>setEdit({id,value})}>Sửa</button>
-          <button className={styles.caseLink} onClick={()=>{if(window.confirm("Xóa mức thưởng này khỏi danh sách?"))void run(async()=>setData(await feePost<Data>({action:"bonus",change:"delete",id})));}}>Xóa</button></div>}</td></tr>)}</FeeToolTable>
+          <button className={styles.caseLink} onClick={async()=>{if(await uiConfirm("Xóa mức thưởng này khỏi danh sách?",{confirmLabel:"Xóa",danger:true}))void run(async()=>setData(await feePost<Data>({action:"bonus",change:"delete",id})));}}>Xóa</button></div>}</td></tr>)}</FeeToolTable>
       {feeAllows(actor,"HOTBONUS.EXPORT")&&<><div className={styles.fields}><label>Tháng tính thưởng<input type="month" value={month} onChange={event=>setMonth(event.target.value)}/></label></div>
         <p>Báo cáo tháng đã lưu vẫn tải được sau khi đổi nguồn giao dịch.</p>
         {month&&<a className={`${styles.primary} ${styles.download}`} download href={endpoint+"?op=bonus-report&period="+month}>Xuất thưởng nóng</a>}</>}

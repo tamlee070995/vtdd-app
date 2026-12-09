@@ -6,6 +6,7 @@ import { FEE_GRADE_SIX_DEFAULT_PARTNER, feePriceKinds, feePriceStates, gradeKeys
   type FeeModelMapping, type FeeProgramRule } from "@/lib/tradein-fee-price-types";
 import styles from "./TradeinFeePreview.module.css";
 import FeeFileInput from "./FeeFileInput";
+import { uiConfirm } from "./UiConfirm";
 import { feeAllows } from "@/lib/tradein-fee-permissions";
 import { feePriceGuide, feeRuleGuide } from "@/lib/tradein-fee-import-guide";
 import TradeinFeeImportGuide from "./TradeinFeeImportGuide";
@@ -90,9 +91,9 @@ export default function TradeinFeePrices({ mode, actor, seedCaseId, onModelQueue
     requestAnimationFrame(()=>mark.current?.scrollIntoView({block:"start"}));
   }
 
-  function toggleSource(item:FeePriceVersion) {
+  async function toggleSource(item:FeePriceVersion) {
     const disable=item.state!=="withdrawn";
-    if(disable&&!window.confirm("Ngưng dùng bảng giá gốc này? Các hồ sơ đã tính vẫn giữ số tiền đã ghi."))return;
+    if(disable&&!(await uiConfirm("Ngưng dùng bảng giá gốc này? Các hồ sơ đã tính vẫn giữ số tiền đã ghi.",{confirmLabel:"Ngưng dùng",danger:true})))return;
     void perform(async()=>{
       const response=await post({action:"price-source-status",id:item.id,disabled:disable});
       if(response.version)view(response.version);
@@ -113,10 +114,10 @@ export default function TradeinFeePrices({ mode, actor, seedCaseId, onModelQueue
     });
   }
 
-  function changeVersion(action: "dates" | "apply" | "withdraw" | "discard", dates?: FormData, version: FeePriceVersion | null = detail) {
+  async function changeVersion(action: "dates" | "apply" | "withdraw" | "discard", dates?: FormData, version: FeePriceVersion | null = detail) {
     if(!version) return;
-    if(action === "withdraw" && !window.confirm("Thu hồi bảng giá đang dùng?")) return;
-    if(action === "discard" && !window.confirm("Bỏ bản nháp bảng giá này?")) return;
+    if(action === "withdraw" && !(await uiConfirm("Thu hồi bảng giá đang dùng?",{confirmLabel:"Thu hồi",danger:true}))) return;
+    if(action === "discard" && !(await uiConfirm("Bỏ bản nháp bảng giá này?",{confirmLabel:"Bỏ bản nháp",danger:true}))) return;
     void perform(async()=>{
       const response = await post({ action:"price-version", change:action, id:version.id, from:dates?.get("from") ?? version.from,
         to:dates?.get("to") ?? version.to, replace });
@@ -127,8 +128,8 @@ export default function TradeinFeePrices({ mode, actor, seedCaseId, onModelQueue
     });
   }
 
-  function recalculateVersion(version:FeePriceVersion) {
-    if(!window.confirm(`Tính lại phí cho các hồ sơ đang xử lý dùng bảng giá “${version.name}”?`))return;
+  async function recalculateVersion(version:FeePriceVersion) {
+    if(!(await uiConfirm(`Tính lại phí cho các hồ sơ đang xử lý dùng bảng giá “${version.name}”?`,{confirmLabel:"Tính lại"})))return;
     void perform(async()=>{
       const result=await post({action:"price-recalculate",id:version.id});
       setMessage(recalcMessage(result.recalculation)||"Chưa có hồ sơ đang xử lý dùng bảng giá này.");
@@ -136,8 +137,8 @@ export default function TradeinFeePrices({ mode, actor, seedCaseId, onModelQueue
     });
   }
 
-  function recalculateOpenCases() {
-    if(!window.confirm("Tính lại giá cho toàn bộ hồ sơ chưa hoàn tất trong phạm vi của bạn?"))return;
+  async function recalculateOpenCases() {
+    if(!(await uiConfirm("Tính lại giá cho toàn bộ hồ sơ chưa hoàn tất trong phạm vi của bạn?",{confirmLabel:"Tính lại"})))return;
     void perform(async()=>{
       const action="price-recalculate-open";
       const {caseIds=[]}=await post({action});
@@ -170,8 +171,8 @@ export default function TradeinFeePrices({ mode, actor, seedCaseId, onModelQueue
       setMapping(null); setModelText(""); setMessage("Đã lưu cách ghép model."); await refresh();
     });
   }
-  function removeOverride(id: string, kind: "rule"|"mapping") {
-    if(!window.confirm("Gỡ thiết lập này khỏi công cụ?")) return;
+  async function removeOverride(id: string, kind: "rule"|"mapping") {
+    if(!(await uiConfirm("Gỡ thiết lập này khỏi công cụ?",{confirmLabel:"Gỡ",danger:true}))) return;
     void perform(async()=>{ await post({ action:"price-remove-override", id, kind }); setEditing(null); setMapping(null); setModelText("");
       setMessage("Đã gỡ thiết lập."); await refresh(); });
   }

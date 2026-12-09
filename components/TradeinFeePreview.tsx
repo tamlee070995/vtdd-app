@@ -36,7 +36,6 @@ export function FeeAmounts({ result }: { result: TradeinFeePreviewResult }) {
         .map(([label, field]) => <tr key={field}><th scope="row">{label}</th><td>{vnd.format(result.original[field])}</td><td>{vnd.format(result.actual[field])}</td></tr>)}</tbody>
     </table>
     {result.brandBlocked && <p>Chương trình này không trợ giá hãng cho dòng máy đã chọn.</p>}
-    <p>Chênh lệch trước khi làm tròn {vnd.format(Math.abs(result.rawDifference))}{result.rawDifference<0?" (giá trị thực tế thấp hơn ban đầu)":result.rawDifference>0?" (giá trị thực tế cao hơn ban đầu)":""}</p>
     <div className={styles.total}><span>{feeLabels[result.direction]}</span><strong>{vnd.format(result.amount)}</strong></div>
     {result.comparison && <p className={styles.comparison} data-match={result.comparison.matched}>
       <strong>{result.comparison.matched ? "Khớp hồ sơ đã lưu" : "Cần coi lại kết quả"}</strong> · Phí đã lưu {vnd.format(result.comparison.recordedAmount)}

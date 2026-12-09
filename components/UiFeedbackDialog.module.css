@@ -10,3 +10,4 @@
 .actions .secondary { background:#fff;border-color:#dce2eb; }
 .actions button:focus-visible { outline:3px solid #816300;outline-offset:3px; }
 @media(max-width:420px) { .body { padding:24px 20px; } }
+.actions .danger { background:#b53627;border-color:#b53627;color:#fff; }
