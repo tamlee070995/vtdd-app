@@ -15,6 +15,7 @@ import type { PmhRecord } from "@/lib/pmh-store";
 import type { PmhAdminView } from "@/lib/admin-navigation";
 import { PmhImeiInput,PmhMenu,PmhModelPicker,PmhPhotoCard,PmhPublicHeading,PmhSteps,pmhImeiError,pmhViewTitle } from "./PmhFormFields";
 import { PmhLoading,PmhRecentCases,PmhUserMenu,pmhStatusNames } from "./PmhChrome";
+import PushToggle from "./PushToggle";
 import styles from "./PmhWorkspace.module.css";
 type Upload={name:string;type:string;data:string};
 type Bootstrap={actor:PmhActor;identity:{store:string;storeName:string;employeeName:string}|null;identityMessage:string;models:string[];oldModels:string[];active:boolean};
@@ -428,6 +429,7 @@ export default function PmhWorkspace({admin=false,initialView,initialAdminView="
     {error&&<div className={styles.warning} role="alert">{error}<button className={styles.secondary} onClick={()=>{setError("");void refresh().catch(feedbackError);}}>Thử lại</button></div>}
     {!admin&&tab==="home"&&<>
       <PmhMenu onChoose={chooseView}/>
+      <div className={styles.pushRow}><PushToggle topic="pmh"/></div>
       <PmhRecentCases items={recent.items} total={recent.total} ready={recent.ready} error={recent.error}
         onOpen={record=>void openRecord(record)} onAll={()=>chooseView("history")}/>
     </>}

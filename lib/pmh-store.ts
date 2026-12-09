@@ -3,6 +3,7 @@ import type { DatabaseSync } from "node:sqlite";
 import { PmhError, assertDistinctPmhImeis, pmhFlow, pmhRequestId, validatePmhImei, type PmhActor } from "@/lib/pmh-contract";
 import { pmhDatabase, pmhTransaction } from "@/lib/pmh-database";
 import { pmhSourceSuffix } from "@/lib/pmh-source-audit";
+import { PMH_PATH } from "@/lib/pmh-path";
 import { assertPmhCycleOpen, currentCycleKey, cycleKey, pmhCycleStatus, readPmhCycle, validatePmhCycle, type PmhCycleDates } from "@/lib/pmh-cycle";
 
 export type PmhFile = { url: string; type: string; name: string; digest?: string };
@@ -211,7 +212,7 @@ export function inventoryPmh(id: string, actor: PmhActor, db = pmhDatabase()) {
 export function decidePmh(id: string, actor: PmhActor, operationId: string, input: { kind: "approve" | "soft" | "reject"; reason?: string; slots?: number[]; denomination?: string; eligibilityVerified?: boolean; manualReview?: boolean }, db = pmhDatabase()) {
   review(actor);
   const {manualReview,...decision}=input;
-  return operation(db,actor,operationId,{id,decision},()=>{
+  const result = operation(db,actor,operationId,{id,decision},()=>{
     const r=readPmhRecord(db,id); claimed(r,actor);
     if(r.status!=="Pending")throw new PmhError("Hồ sơ đã được xử lý. Xin tải lại.",409);
     if(decision.kind==="approve") {
@@ -234,6 +235,15 @@ export function decidePmh(id: string, actor: PmhActor, operationId: string, inpu
     }
     return readPmhRecord(db,id);
   });
+  notifyPmhDecision(result);
+  return result;
+}
+/** Báo kết quả hồ sơ lên điện thoại của người lập hồ sơ. Lỗi gởi không ảnh hưởng việc duyệt. */
+function notifyPmhDecision(record: PmhRecord) {
+  void import("@/lib/push-notify").then(push => {
+    const message = push.pmhDecisionMessage(record.status, PMH_PATH);
+    return message ? push.notifyPmhOwner(record.actor, message) : 0;
+  }).catch(() => {});
 }
 function resubmissionData(id:string,files:Record<string,PmhFile>){return{id,files:Object.fromEntries(Object.entries(files).sort(([a],[b])=>a.localeCompare(b)).map(([slot,file])=>[slot,{...file,url:file.digest||file.url}]))};}
 export function recoverPmhResubmission(id:string,files:Record<string,PmhFile>,actor:PmhActor,operationId:string,db=pmhDatabase()){

@@ -1,4 +1,6 @@
+import { createHash } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
+import { notifyTopic } from "@/lib/push-notify";
 import { adminCanAccessModule, adminHasAction, requireAdminApi } from "@/lib/admin-auth";
 import { isSameOriginRequest } from "@/lib/request-origin";
 import { TradeinDataError } from "@/lib/tradein-pricing";
@@ -7,6 +9,10 @@ import { getTradeinAccess, writeTradeinAccess } from "@/lib/tradein-control-stor
 import { getTradeinGradeGuide, writeTradeinGradeGuide } from "@/lib/tradein-grade-guide-store";
 
 export const dynamic = "force-dynamic";
+// Chỉ báo khi giá thật sự đổi, không báo khi đồng bộ lại cùng một bảng giá.
+function priceFingerprint(snapshot: Awaited<ReturnType<typeof getTradeinSnapshot>>) {
+  return snapshot ? createHash("sha256").update(JSON.stringify([snapshot.oldProducts, snapshot.newProducts])).digest("hex") : "";
+}
 export const runtime = "nodejs";
 export const maxDuration = 60;
 
@@ -57,7 +63,11 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ success: false, message: "Xin tải lại trạng thái bảng giá." }, { status: 400 });
   }
   try {
+    const previous = await getTradeinSnapshot();
     const snapshot = await syncTradeinSource(input.version, admin!.name || admin!.maNV);
+    if (priceFingerprint(previous) !== priceFingerprint(snapshot)) {
+      void notifyTopic("price", { title: "Bảng giá thu cũ đổi mới vừa cập nhật", body: "Mở trang tra giá để xem giá mới.", url: "/tra-gia-thu-cu", tag: "vtdd-price" }).catch(() => {});
+    }
     return NextResponse.json({ success: true, summary: tradeinSummary(snapshot), message: "Đã đồng bộ và cập nhật bảng giá công khai." });
   } catch (error) { return failure(error); }
 }

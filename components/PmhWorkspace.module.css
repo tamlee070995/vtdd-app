@@ -455,3 +455,5 @@
 .scanButton:hover { border-color: #a77c00; background: #fffbea; }
 .scanVideo { display: block; width: 100%; max-height: 55dvh; border-radius: 12px; background: #07111f; object-fit: cover; }
 .scanResult output { display: block; margin: 10px 0; padding: 14px; border: 1px solid #f0d56d; border-radius: 12px; background: #fffbe7; font-size: 24px; font-weight: 800; letter-spacing: 1px; text-align: center; }
+.pushRow { margin: 4px 0 14px; }
+.pushRow:empty { display: none; }

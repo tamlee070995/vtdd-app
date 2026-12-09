@@ -1,0 +1,8 @@
+.wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.button { display: inline-flex; align-items: center; gap: 6px; min-height: 38px; padding: 0 14px; border: 1px solid #d7e0ec; border-radius: 999px; background: #fff; color: #334155; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.button[aria-pressed="true"] { border-color: #e7cc5b; background: #fff4c2; color: #6b5100; }
+.button:disabled { opacity: .6; cursor: wait; }
+.note { font-size: 12px; color: #475569; }
+.hint { margin: 0; font-size: 12px; color: #64748b; }
+.hint a { color: inherit; font-weight: 700; }
+@media (pointer: coarse) { .button { min-height: 44px; } }

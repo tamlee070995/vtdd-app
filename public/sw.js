@@ -75,3 +75,28 @@ self.addEventListener("message", (event) => {
     event.source?.postMessage({ version: SW_VERSION });
   }
 });
+
+// Thông báo trên điện thoại. Nội dung do máy chủ gởi, luôn chung chung (không có IMEI hay mã PMH).
+self.addEventListener("push", (event) => {
+  let data = {};
+  try { data = event.data ? event.data.json() : {}; } catch { data = {}; }
+  const url = typeof data.url === "string" && data.url.startsWith("/") ? data.url : "/";
+  event.waitUntil(self.registration.showNotification(data.title || "Viễn Thông Di Động", {
+    body: data.body || "",
+    tag: data.tag || "vtdd",
+    icon: "/brand/vtdd-logo-v2.png",
+    badge: "/brand/vtdd-logo-v2.png",
+    data: { url },
+  }));
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const url = new URL(event.notification.data?.url || "/", self.location.origin).href;
+  event.waitUntil((async () => {
+    const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    const same = windows.find((client) => client.url === url);
+    if (same) return same.focus();
+    return self.clients.openWindow(url);
+  })());
+});
