@@ -30,6 +30,9 @@ test('subscriptions are validated and topics are stored per device', () => {
   assert.equal(push.isValidSubscription(fakeSubscription('https://push.example/1')), true);
   push.savePushSubscription(fakeSubscription('https://push.example/1'), ['price'], null);
   assert.deepEqual(push.readPushSubscription('https://push.example/1'), { topics: ['price'], pmh: false });
+  assert.equal(push.pushSubscriptionActor('https://push.example/1'), null);
+  push.savePushSubscription(fakeSubscription('https://push.example/1'), ['pmh', 'price'], 'NV009');
+  assert.equal(push.pushSubscriptionActor('https://push.example/1'), 'NV009');
   push.deletePushSubscription('https://push.example/1');
   assert.equal(push.readPushSubscription('https://push.example/1'), null);
 });

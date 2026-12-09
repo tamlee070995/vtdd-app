@@ -103,6 +103,14 @@ export default function TradeinLookup() {
   const pinnedIds = parsePinnedLookups(useSyncExternalStore(subscribeToRecentLookups, pinnedLookupsSnapshot, () => "")).map(item => item.id);
   useEffect(() => { if (data) reconcilePinnedLookups(data.oldProducts); }, [data]);
   useEffect(() => {
+    // Giữ địa chỉ trang khớp với máy đang chọn, để tải lại hay quay lui không hiện lại lựa chọn cũ.
+    if (!data || oldSelection === undefined && newSelection === undefined) return;
+    const url = new URL(window.location.href);
+    if (old) url.searchParams.set("model", old.id); else url.searchParams.delete("model");
+    if (nexts.length) url.searchParams.set("doi-len", nexts.map(item => item.id).join(",")); else url.searchParams.delete("doi-len");
+    if (url.href !== window.location.href) window.history.replaceState(window.history.state, "", url);
+  }, [data, old, nexts, oldSelection, newSelection]);
+  useEffect(() => {
     if (!old || status?.locked || refreshReason) return;
     // Đếm lượt tra giá (ẩn danh). Lỗi mạng không ảnh hưởng việc tra.
     void fetch("/api/tradein/hit", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: old.id }), keepalive: true }).catch(() => {});

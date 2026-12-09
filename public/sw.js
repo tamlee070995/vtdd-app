@@ -55,8 +55,9 @@ async function networkFirst(request, key) {
       headers.delete("content-encoding");
       const body = await response.clone().arrayBuffer();
       await cache.put(key, new Response(body, { status: 200, headers }));
-    } else if (key === PRICE_API) {
-      await cache.delete(key);
+    } else {
+      // Trang khóa hoặc lỗi: bỏ cả bảng giá lẫn trang đã lưu, để lúc mất mạng không xem được giá cũ.
+      await Promise.all([PRICE_API, ...PRICE_PAGES].map((item) => cache.delete(item)));
     }
     return response;
   } catch (error) {

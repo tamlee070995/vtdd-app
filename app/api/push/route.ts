@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { isSameOriginRequest } from "@/lib/request-origin";
 import { currentPmhActor } from "@/lib/pmh-auth";
-import { deletePushSubscription, isValidSubscription, readPushSubscription, savePushSubscription, vapidPublicKey, type PushTopic } from "@/lib/push-notify";
+import { pushSubscriptionActor, deletePushSubscription, isValidSubscription, readPushSubscription, savePushSubscription, vapidPublicKey, type PushTopic } from "@/lib/push-notify";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -35,7 +35,11 @@ export async function POST(request: NextRequest) {
     let actor: string | null = null;
     if (topics.includes("pmh")) {
       try { actor = (await currentPmhActor(request)).id; }
-      catch { return fail("Xin vào công cụ Hỗ trợ PMH trước khi bật thông báo hồ sơ.", 401); }
+      catch {
+        // Thiết bị đã bật thông báo hồ sơ trước đó: giữ nguyên Mã NV cũ khi chỉ đổi chủ đề khác.
+        actor = pushSubscriptionActor(body.subscription.endpoint);
+        if (!actor) return fail("Xin vào công cụ Hỗ trợ PMH trước khi bật thông báo hồ sơ.", 401);
+      }
     }
     savePushSubscription(body.subscription, topics, actor);
     return NextResponse.json({ success: true, state: { topics, pmh: Boolean(actor) } });

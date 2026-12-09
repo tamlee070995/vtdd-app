@@ -42,6 +42,12 @@ export function readPushSubscription(endpoint: string) {
   return row ? { topics: row.topics.split(",").filter(Boolean) as PushTopic[], pmh: Boolean(row.pmh_actor) } : null;
 }
 
+/** Mã NV đã gắn với thiết bị (để đổi chủ đề khác mà không cần vào lại PMH). */
+export function pushSubscriptionActor(endpoint: string) {
+  const row = portalStatsDatabase().prepare("SELECT pmh_actor FROM push_subscriptions WHERE endpoint=?").get(endpoint) as { pmh_actor: string | null } | undefined;
+  return row?.pmh_actor ?? null;
+}
+
 export function deletePushSubscription(endpoint: string) {
   portalStatsDatabase().prepare("DELETE FROM push_subscriptions WHERE endpoint=?").run(endpoint);
 }
