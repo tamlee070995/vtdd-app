@@ -23,8 +23,24 @@ async function cacheFirst(request) {
   const hit = await cache.match(request);
   if (hit) return hit;
   const response = await fetch(request);
-  if (response.ok) cache.put(request, response.clone());
+  if (response.ok) {
+    await cache.put(request, response.clone());
+    // Giữ kho tĩnh gọn: bỏ bớt tệp cũ của các lần phát hành trước.
+    const keys = await cache.keys();
+    if (keys.length > 400) await Promise.all(keys.slice(0, keys.length - 400).map((key) => cache.delete(key)));
+  }
   return response;
+}
+
+// Mất mạng khi mở một trang chưa lưu: chuyển sang trang tra giá đã lưu (nếu có).
+async function offlineNavigation(request) {
+  try {
+    return await fetch(request);
+  } catch (error) {
+    const cache = await caches.open(PRICE_CACHE);
+    if (await cache.match(PRICE_PAGES[0])) return Response.redirect(PRICE_PAGES[0], 302);
+    throw error;
+  }
 }
 
 // Ưu tiên mạng. Chỉ khi mất mạng (fetch lỗi) mới trả bản đã lưu, kèm thời điểm lưu.
@@ -67,6 +83,10 @@ self.addEventListener("fetch", (event) => {
   }
   if (request.mode === "navigate" && PRICE_PAGES.includes(url.pathname)) {
     event.respondWith(networkFirst(request, url.pathname));
+    return;
+  }
+  if (request.mode === "navigate" && !url.pathname.startsWith("/api/")) {
+    event.respondWith(offlineNavigation(request));
   }
 });
 
