@@ -13,6 +13,8 @@ export default function useTradeinPage() {
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
   const [refreshReason, setRefreshReason] = useState<TradeinRefreshReason | null>(null);
+  // Thời điểm lưu, khi bảng giá được lấy từ bản lưu trên máy lúc mất mạng.
+  const [offlineSavedAt, setOfflineSavedAt] = useState("");
   const loadedAt = useRef("");
   const lastStatus = useRef<TradeinStatus | null>(null);
   const receiveStatus = useCallback((next: TradeinStatus) => {
@@ -36,7 +38,7 @@ export default function useTradeinPage() {
         if (payload.code === "TRADEIN_LOCKED" && payload.status?.locked) { receiveStatus(payload.status); return; }
         if (!response.ok || !payload.success) throw new Error(payload.message || "Chưa tải được bảng giá.");
         // A lock detected during this request takes priority over its price response.
-        if (!lastStatus.current?.locked) { loadedAt.current = payload.data.syncedAt; setData(payload.data); setGradeGuide(payload.gradeGuide || defaultGradeGuide().descriptions); }
+        if (!lastStatus.current?.locked) { loadedAt.current = payload.data.syncedAt; setOfflineSavedAt(response.headers.get("x-vtdd-offline") ?? ""); setData(payload.data); setGradeGuide(payload.gradeGuide || defaultGradeGuide().descriptions); }
       } catch (reason) {
         if (!stopped) setError(clientErrorMessage(reason, "Chưa tải được bảng giá."));
       } finally { window.clearTimeout(timeout); if (!stopped) setLoading(false); }
@@ -74,5 +76,5 @@ export default function useTradeinPage() {
       window.removeEventListener("pageshow", wake);
     };
   }, [receiveStatus]);
-  return { data, gradeGuide, status, loading, error, refreshReason, retry: () => setAttempt(value => value + 1) };
+  return { data, gradeGuide, status, loading, error, refreshReason, offlineSavedAt, retry: () => setAttempt(value => value + 1) };
 }

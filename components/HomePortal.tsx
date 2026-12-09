@@ -42,6 +42,8 @@ const priceDateFormat = new Intl.DateTimeFormat("vi-VN", { day: "2-digit", month
 const priceDateKey = "ict_price_updated_at";
 const priceStaleAfter = 7 * 24 * 60 * 60 * 1000;
 const emptySnapshot = () => "";
+const subscribeNothing = () => () => {};
+const isStandalone = () => window.matchMedia("(display-mode: standalone)").matches || Boolean((navigator as Navigator & { standalone?: boolean }).standalone);
 
 function usePriceIndex(enabled: boolean) {
   const [price, setPrice] = useState<PriceIndex>({ syncedAt: "", models: [] });
@@ -101,6 +103,7 @@ export default function HomePortal({ groups, adminName }: { groups: HomeGroup[];
   const recent = parseRecentLookups(useSyncExternalStore(subscribeToRecentLookups, recentLookupsSnapshot, emptySnapshot));
   const pinned = parsePinnedLookups(useSyncExternalStore(subscribeToRecentLookups, pinnedLookupsSnapshot, emptySnapshot));
   useEffect(() => { reconcilePinnedLookups(models); }, [models]);
+  const standalone = useSyncExternalStore(subscribeNothing, isStandalone, () => true);
   const terms = normalize(query).trim().split(/\s+/).filter(Boolean);
   const searching = terms.length > 0 && searchOpen;
   const matches = (label: string) => {
@@ -234,6 +237,9 @@ export default function HomePortal({ groups, adminName }: { groups: HomeGroup[];
         <h2 id="recent-lookups">{copy.recent}</h2>
         <ul>{recent.map(item => <li key={item.id}><Link href={tradeinLookupHref(item)}><span><b>{item.model}</b>{item.storage && <small>{item.storage}</small>}</span><span aria-hidden="true">→</span></Link></li>)}</ul>
       </section>}
+      {isTradein && !standalone && <Link className={styles.installCard} href="/install-app">
+        <span aria-hidden="true"><Icon name="phone" /></span><span><b>{copy.installTitle}</b><small>{copy.installDetail}</small></span><span aria-hidden="true">→</span>
+      </Link>}
       {guide && <section className={styles.quickGuide} data-show-mobile={isTradein && !recent.length || undefined} aria-label={copy.guide}>
         <div className={styles.guideHeading}><span><Icon name="document" /></span><div><p>{copy.guide}</p><h2>{guide.title}</h2></div></div>
         <ol className={styles.guideSteps}>{guide.steps.map((step, index) => <li key={step.title}><span className={styles.guideNumber}>{index + 1}</span><div><h3>{step.title}</h3><p>{step.desc}</p></div></li>)}</ol>

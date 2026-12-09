@@ -84,7 +84,7 @@ function subscribeToLookupUrl(onChange: () => void) {
 }
 
 export default function TradeinLookup() {
-  const { data, gradeGuide, status, loading, error, refreshReason, retry } = useTradeinPage();
+  const { data, gradeGuide, status, loading, error, refreshReason, offlineSavedAt, retry } = useTradeinPage();
   const search = useSyncExternalStore(subscribeToLookupUrl, () => window.location.search, () => "");
   const params = useMemo(() => new URLSearchParams(search), [search]);
   const [oldSelection, setOld] = useState<OldTradeinProduct | null>();
@@ -117,7 +117,7 @@ export default function TradeinLookup() {
         <span className={styles.publicBadge}>● Không cần đăng nhập</span>
       </section>
       <div className={styles.dataBar} aria-live="polite"><span>{loading ? "Đang tải bảng giá…" : data ? <>Cập nhật: <b>{updatedAt}</b></> : "Bảng giá thu cũ đổi mới"}</span>
-        <button type="button" disabled={loading} onClick={() => window.location.reload()}>{loading ? "Đang tải…" : "Tải lại trang ↻"}</button></div>
+        <button type="button" disabled={loading} onClick={() => window.location.reload()}>{loading ? "Đang tải…" : "Tải lại trang ↻"}</button>{offlineSavedAt !== "" && data ? <p className={styles.offlineNote} role="status">Đang mất mạng. Đây là bảng giá đã lưu trên máy lúc {offlineSavedAt ? new Date(offlineSavedAt).toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh", hour12: false }) : "trước"}; xin kiểm tra lại khi có mạng.</p> : null}</div>
       {status?.locked ? <section className={styles.maintenance} role="status"><Image className={styles.maintenanceArtwork} src={maintenanceArtwork} alt="" unoptimized loading="eager" /><h2>Trang tra giá đang tạm khóa</h2><p>{status.message}</p><small>Trang tự kiểm tra mỗi 30 giây. Khi mở lại, bạn sẽ nhận thông báo tải lại trang.</small></section> : <>
       {error ? <UiNotice onRetry={retry} busy={loading}>{error}</UiNotice> : null}
       {!data && loading ? <UiNotice tone="loading">Đang chuẩn bị danh sách máy và bảng giá…</UiNotice> : null}

@@ -216,3 +216,4 @@
 .statsTop li > span { display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#f1f5f9;font-size:12px;font-weight:800; }
 .statsTop b { overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600; }.statsTop em { font-style:normal;color:#64748b;white-space:nowrap; }
 .srOnly { position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap; }
+.offlineNote { flex-basis:100%;margin:6px 0 0;padding:8px 12px;border:1px solid #f0c36d;border-radius:10px;background:#fff7e0;color:#6b4a00;font-size:13px;font-weight:600; }

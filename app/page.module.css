@@ -262,3 +262,11 @@
 .pinned button { flex: none; width: 44px; height: 44px; border: 0; background: none; color: #6b5100; font-size: 20px; cursor: pointer; border-radius: 12px; }
 .pinned button:hover { background: #fff0a1; }
 .pinned a:focus-visible, .pinned button:focus-visible { outline: 3px solid #ffd400; outline-offset: 1px; }
+
+.installCard { display: flex; align-items: center; gap: 14px; margin-top: 24px; padding: 14px 18px; min-height: 44px; border: 1px dashed #c9d3e1; border-radius: 18px; background: #f8fafc; color: inherit; text-decoration: none; }
+.installCard > span:first-child { display: grid; place-items: center; flex: none; width: 42px; height: 42px; border-radius: 12px; background: #07111f; color: #ffd400; }
+.installCard > span:nth-child(2) { flex: 1; min-width: 0; }
+.installCard b { display: block; font-size: 15px; }
+.installCard small { display: block; margin-top: 2px; color: var(--portal-muted); font-size: 13px; }
+.installCard:hover { border-color: #e7cc5b; background: #fffbea; }
+.installCard:focus-visible { outline: 3px solid #ffd400; outline-offset: 2px; }
